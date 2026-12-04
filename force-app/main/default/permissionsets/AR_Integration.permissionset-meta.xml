@@ -4,6 +4,10 @@
         <enabled>true</enabled>
         <name>Credit_Policy__mdt</name>
     </customMetadataTypeAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>AR_Fields_Only</name>
+    </customPermissions>
     <description>The integration user: stores AR events, keeps the invoice ledger and sets credit fields. No delete.</description>
     <fieldPermissions>
         <editable>false</editable>

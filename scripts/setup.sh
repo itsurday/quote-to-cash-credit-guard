@@ -9,6 +9,7 @@
 #   DURATION_DAYS  life of a new scratch org  (default: 7)
 #   SET_DEFAULT    make it the default org    (default: true)
 #   ALLOW_CREATE   false: only reuse an org   (default: true)
+#   SECRETS_DIR    key and connection details (default: .secrets, ignored by Git)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -18,10 +19,18 @@ DEV_HUB="${DEV_HUB:-dev-hub}"
 DURATION_DAYS="${DURATION_DAYS:-7}"
 SET_DEFAULT="${SET_DEFAULT:-true}"
 ALLOW_CREATE="${ALLOW_CREATE:-true}"
+SECRETS_DIR="${SECRETS_DIR:-.secrets}"
 MIN_REMAINING=3
 
-# Later tickets add their permission sets here.
-PERMISSION_SETS=()
+# Assigned to the user who runs this script. The integration user gets its own set below; the
+# persona sets are for the people who play those roles.
+PERMISSION_SETS=(AR_Admin)
+
+KEY_FILE="$SECRETS_DIR/ar-integration.key"
+CERT_FILE="$SECRETS_DIR/ar-integration.crt"
+CONNECTION_FILE="$SECRETS_DIR/ar-integration.connection.json"
+WORK_DIR=""
+trap '[[ -z "$WORK_DIR" ]] || rm -rf "$WORK_DIR"' EXIT
 
 step() { printf '\n==> %s\n' "$1"; }
 
@@ -100,14 +109,54 @@ deploy_source() {
 
 assign_permission_sets() {
   step "Assigning permission sets"
-  if [[ ${#PERMISSION_SETS[@]} -eq 0 ]]; then
-    echo "None defined yet."
+  local name output
+  for name in "${PERMISSION_SETS[@]}"; do
+    if output="$(sf org assign permset --name "$name" --target-org "$ORG_ALIAS" 2>&1)"; then
+      echo "Assigned $name"
+    # The CLI fails on an assignment that exists, which is what a second run finds.
+    elif [[ "$output" == *"Duplicate PermissionSetAssignment"* ]]; then
+      echo "$name is already assigned"
+    else
+      echo "$output" >&2
+      exit 1
+    fi
+  done
+}
+
+create_integration_user() {
+  step "Creating the integration user"
+  sf apex run --file scripts/apex/integration-user.apex --target-org "$ORG_ALIAS" >/dev/null
+}
+
+# The private key stays on this machine. Only the certificate goes to the org.
+ensure_key_pair() {
+  if [[ -f "$KEY_FILE" && -f "$CERT_FILE" ]]; then
     return
   fi
-  local name
-  for name in "${PERMISSION_SETS[@]}"; do
-    sf org assign permset --name "$name" --target-org "$ORG_ALIAS"
-  done
+  mkdir -p "$SECRETS_DIR"
+  # MSYS_NO_PATHCONV stops Git Bash from rewriting the subject as a file path.
+  MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+    -subj "/CN=qtc-ar-integration" -keyout "$KEY_FILE" -out "$CERT_FILE" 2>/dev/null
+  chmod 600 "$KEY_FILE"
+}
+
+deploy_oauth_app() {
+  step "Deploying the OAuth app for the integration user"
+  ensure_key_pair
+  WORK_DIR="$(mktemp -d)"
+  node scripts/integration-app.mjs render "$CERT_FILE" "$WORK_DIR/app"
+  sf project deploy start --target-org "$ORG_ALIAS" --metadata-dir "$WORK_DIR/app" --wait 30
+
+  # The org generates the consumer key, so read it back.
+  sf project retrieve start --target-org "$ORG_ALIAS" \
+    --metadata ExtlClntAppGlobalOauthSettings:AR_Replay_App_glbl \
+    --target-metadata-dir "$WORK_DIR/retrieved" --unzip --wait 30 >/dev/null
+  sf data query --target-org "$ORG_ALIAS" --json --query \
+    "SELECT Username FROM User WHERE Username LIKE 'ar.integration.%@qtc-guard.example.com' AND IsActive = true" \
+    >"$WORK_DIR/user.json"
+  sf org display --target-org "$ORG_ALIAS" --json |
+    node scripts/integration-app.mjs connection "$WORK_DIR/retrieved" "$WORK_DIR/user.json" "$CONNECTION_FILE"
+  echo "Connection details: $CONNECTION_FILE"
 }
 
 load_data() {
@@ -128,5 +177,7 @@ else
 fi
 deploy_source
 assign_permission_sets
+create_integration_user
+deploy_oauth_app
 load_data
 step "Done. Open the org with: sf org open --target-org $ORG_ALIAS"

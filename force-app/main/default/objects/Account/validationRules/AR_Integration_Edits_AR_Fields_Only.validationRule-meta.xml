@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AR_Integration_Edits_AR_Fields_Only</fullName>
+    <active>true</active>
+    <description>Field-level security cannot make Name or Owner read-only for a user who may edit accounts.</description>
+    <errorConditionFormula>AND($Permission.AR_Fields_Only, OR(ISCHANGED(Name), ISCHANGED(OwnerId)))</errorConditionFormula>
+    <errorMessage>The AR integration may change only the AR credit fields of an account.</errorMessage>
+</ValidationRule>

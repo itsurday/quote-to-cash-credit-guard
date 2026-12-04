@@ -1,0 +1,153 @@
+// Signs in to the scratch org as the integration user and checks what it can really do, on
+// committed records, which Apex tests cannot: the OAuth app, the licence and the sharing rule.
+//   node scripts/check-integration-access.mjs
+// Run scripts/setup.sh first. ORG_ALIAS selects the org the admin steps use.
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { readConnection, requestToken } from "../tools/replay/auth.mjs";
+
+const API = "/services/data/v68.0";
+const ORG_ALIAS = process.env.ORG_ALIAS || "quote-to-cash-credit-guard";
+const CREDIT_FIELDS = ["Credit_Hold__c", "Credit_Status__c", "Past_Due_Amount__c"];
+// A new OAuth app can take some minutes to accept logins.
+const LOGIN_ATTEMPTS = 20;
+const LOGIN_PAUSE_MS = 30_000;
+const SHARE_ATTEMPTS = 12;
+const SHARE_PAUSE_MS = 5_000;
+
+export function findAccessProblems({ event, account }) {
+  const problems = [];
+  if (!event.createable) problems.push("Cannot create AR_Event__c");
+  if (event.deletable) problems.push("Can delete AR_Event__c");
+  if (account.createable) problems.push("Can create Account");
+  if (account.deletable) problems.push("Can delete Account");
+
+  const editable = account.fields.filter((f) => f.custom && f.updateable).map((f) => f.name);
+  for (const name of CREDIT_FIELDS) {
+    if (!editable.includes(name)) problems.push(`Cannot edit Account.${name}`);
+  }
+  for (const name of editable) {
+    if (!CREDIT_FIELDS.includes(name)) problems.push(`Can edit Account.${name}`);
+  }
+  return problems;
+}
+
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+async function retry(attempts, milliseconds, label, action) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await action();
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      console.log(`${label}: ${error.message} (attempt ${attempt} of ${attempts})`);
+      await pause(milliseconds);
+    }
+  }
+}
+
+// Admin steps run through the CLI. On Windows `sf` is a .cmd file, so a shell must start it;
+// the arguments here are fixed text and record IDs returned by the org.
+function sf(command) {
+  const output = execFileSync(`sf ${command} --target-org "${ORG_ALIAS}" --json`, {
+    encoding: "utf8",
+    shell: true
+  });
+  return JSON.parse(output).result;
+}
+
+async function call(token, method, path, body) {
+  const response = await fetch(`${token.instanceUrl}${API}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token.accessToken}`,
+      "Content-Type": "application/json"
+    },
+    body: body && JSON.stringify(body)
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+async function expectStatus(label, expected, request) {
+  const { status, body } = await request;
+  if (status !== expected) {
+    throw new Error(`${label}: expected ${expected}, got ${status} ${JSON.stringify(body)}`);
+  }
+  console.log(`ok: ${label}`);
+  return body;
+}
+
+// A refusal counts only for the expected reason: a malformed request also answers 400.
+async function expectRefusal(label, errorCode, request) {
+  const { status, body } = await request;
+  if (status < 400 || body?.[0]?.errorCode !== errorCode) {
+    throw new Error(`${label}: expected ${errorCode}, got ${status} ${JSON.stringify(body)}`);
+  }
+  console.log(`ok: refused: ${label}`);
+}
+
+async function main() {
+  const login = readConnection(process.env.SECRETS_DIR);
+  const token = await retry(LOGIN_ATTEMPTS, LOGIN_PAUSE_MS, "Waiting for the OAuth app", () =>
+    requestToken(login)
+  );
+  console.log("ok: JWT bearer login as the integration user");
+
+  const describe = async (name) =>
+    expectStatus(`describe ${name}`, 200, call(token, "GET", `/sobjects/${name}/describe`));
+  const problems = findAccessProblems({
+    event: await describe("AR_Event__c"),
+    account: await describe("Account")
+  });
+  if (problems.length > 0) throw new Error(problems.join("; "));
+
+  const key = `CHECK-${Date.now()}`;
+  const account = sf(
+    `data create record --sobject Account --values "Name='Access check' AR_Customer_Id__c=${key}"`
+  );
+  let eventId;
+  try {
+    const path = `/sobjects/Account/${account.id}`;
+    // The account belongs to the admin: only the sharing rule can grant this.
+    await retry(SHARE_ATTEMPTS, SHARE_PAUSE_MS, "Waiting for sharing", () =>
+      expectStatus(
+        "edit a credit field on a shared AR customer",
+        204,
+        call(token, "PATCH", path, { Credit_Status__c: "Watch" })
+      )
+    );
+    await expectRefusal(
+      "change the customer key",
+      "INVALID_FIELD_FOR_INSERT_UPDATE",
+      call(token, "PATCH", path, { AR_Customer_Id__c: `${key}-X` })
+    );
+    await expectRefusal(
+      "rename the account",
+      "FIELD_CUSTOM_VALIDATION_EXCEPTION",
+      call(token, "PATCH", path, { Name: "Renamed by integration" })
+    );
+    const created = await expectStatus(
+      "create an AR event",
+      201,
+      call(token, "POST", "/sobjects/AR_Event__c", { Event_Key__c: key, Status__c: "ACCEPTED" })
+    );
+    eventId = created.id;
+    await expectRefusal(
+      "delete the AR event",
+      "INSUFFICIENT_ACCESS_OR_READONLY",
+      call(token, "DELETE", `/sobjects/AR_Event__c/${eventId}`)
+    );
+  } finally {
+    if (eventId) sf(`data delete record --sobject AR_Event__c --record-id ${eventId}`);
+    sf(`data delete record --sobject Account --record-id ${account.id}`);
+  }
+  console.log("Integration user access: as documented.");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(`Integration user access: FAILED. ${error.message}`);
+    process.exit(1);
+  });
+}

@@ -12,7 +12,7 @@ allow_create="${ALLOW_CREATE:-false}"
 unset ALLOW_CREATE
 LOG_DIR="test-results/verify"
 # Lines worth showing even when a check passes: they say what it did and did not cover.
-NOTE_PATTERN='Nothing to deploy|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^(ℹ|#) (tests|pass|fail) [0-9]+|^\| .*%'
+NOTE_PATTERN='Nothing to deploy|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^Integration user access|^(ℹ|#) (tests|pass|fail) [0-9]+|^\| .*%'
 
 rm -rf "$LOG_DIR"
 mkdir -p "$LOG_DIR"
@@ -51,8 +51,10 @@ check "Code Analyzer (severity 1-2)" code-analyzer \
 check "Scratch org setup and deploy" setup env ALLOW_CREATE="$allow_create" bash scripts/setup.sh
 if [[ "$last_status" == "PASS" ]]; then
   check "Apex tests and coverage gate" apex bash scripts/run-apex-tests.sh
+  check "Integration user access" access node scripts/check-integration-access.mjs
 else
   record "Apex tests and coverage gate" SKIPPED
+  record "Integration user access" SKIPPED
 fi
 
 {

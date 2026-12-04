@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtlClntAppGlobalOauthSettings xmlns="http://soap.sforce.com/2006/04/metadata">
+    <callbackUrl>http://localhost:1717/OauthRedirect</callbackUrl>
+    <certificate>__CERTIFICATE__</certificate>
+    <externalClientApplication>AR_Replay_App</externalClientApplication>
+    <isClientCredentialsFlowEnabled>false</isClientCredentialsFlowEnabled>
+    <isDeviceFlowEnabled>false</isDeviceFlowEnabled>
+    <isPkceRequired>true</isPkceRequired>
+    <label>AR Replay App global OAuth</label>
+</ExtlClntAppGlobalOauthSettings>
