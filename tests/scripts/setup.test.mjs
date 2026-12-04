@@ -19,6 +19,8 @@ case "$1 $2" in
       [[ "$FAKE_ORG_ANSWERS" == "true" ]]
     fi ;;
   "apex run") [[ "$FAKE_APEX_FAILS" != "true" ]] ;;
+  "org assign")
+    if [[ -n "$FAKE_ASSIGN_ERROR" ]]; then echo "$FAKE_ASSIGN_ERROR"; exit 1; fi ;;
   "org display") echo '{"status":0,"result":{"instanceUrl":"https://example.scratch.my.salesforce.com","accessToken":"SECRET-TOKEN"}}' ;;
   "project retrieve")
     while [[ $# -gt 0 ]]; do [[ "$1" == "--target-metadata-dir" ]] && target="$2"; shift; done
@@ -36,6 +38,7 @@ function runSetup({
   remaining = 10,
   allowCreate = true,
   apexFails = false,
+  assignError = "",
   directory = mkdtempSync(join(tmpdir(), "setup-test-"))
 } = {}) {
   const log = join(directory, "calls.log");
@@ -54,6 +57,7 @@ function runSetup({
       FAKE_ALIASES: JSON.stringify(aliases),
       FAKE_REMAINING: String(remaining),
       FAKE_APEX_FAILS: String(apexFails),
+      FAKE_ASSIGN_ERROR: assignError,
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets")
     }
@@ -131,6 +135,20 @@ describe("scripts/setup.sh", () => {
   test("prints neither the key nor an access token", () => {
     const { stdout, stderr } = runSetup({ answers: true });
     assert.doesNotMatch(stdout + stderr, /PRIVATE KEY|SECRET-TOKEN/);
+  });
+
+  test("runs again on an org that already has the assignment", () => {
+    const { status, stderr } = runSetup({
+      answers: true,
+      assignError: "Duplicate PermissionSetAssignment. Assignee: 005; Permission Set: 0PS"
+    });
+    assert.equal(status, 0, stderr);
+  });
+
+  test("stops on any other assignment error", () => {
+    const { status, stderr } = runSetup({ answers: true, assignError: "Licence limit exceeded" });
+    assert.notEqual(status, 0);
+    assert.match(stderr, /Licence limit exceeded/);
   });
 
   test("stops when the integration user cannot be created", () => {
