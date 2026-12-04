@@ -12,6 +12,7 @@ const source = fileURLToPath(new URL("../../scripts/verify-local.sh", import.met
 const FAKE_NPM = `#!/usr/bin/env bash
 [[ "$*" == *"$FAKE_FAILING"* ]] && { echo "npm broke"; exit 1; }
 echo "ok"
+echo "ℹ pass 26"
 echo "No Apex tests yet. npm sees ALLOW_CREATE=[$ALLOW_CREATE]"
 `;
 const FAKE_SF = `#!/usr/bin/env bash
@@ -26,7 +27,7 @@ const FAKE_APEX = `#!/usr/bin/env bash
 echo "No Apex tests yet."
 `;
 
-function runVerify({ failing = "nothing" } = {}) {
+function runVerify({ failing = "nothing", locale = "C.UTF-8" } = {}) {
   const project = mkdtempSync(join(tmpdir(), "verify-test-"));
   const commands = join(project, "bin");
   mkdirSync(join(project, "scripts"));
@@ -38,7 +39,7 @@ function runVerify({ failing = "nothing" } = {}) {
   writeCommand(join(commands, "sf"), FAKE_SF);
   return runScript(join(project, "scripts", "verify-local.sh"), {
     commandDirectory: commands,
-    env: { FAKE_FAILING: failing, ALLOW_CREATE: "" }
+    env: { FAKE_FAILING: failing, ALLOW_CREATE: "", LC_ALL: locale }
   });
 }
 
@@ -78,5 +79,9 @@ describe("scripts/verify-local.sh", () => {
   test("keeps its org setting away from the other checks", () => {
     const { stdout } = runVerify();
     assert.ok(stdout.includes("npm sees ALLOW_CREATE=[]"), stdout);
+  });
+
+  test("shows the Node test counts in any locale", () => {
+    assert.ok(runVerify({ locale: "C" }).stdout.includes("ℹ pass 26"));
   });
 });
