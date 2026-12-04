@@ -49,7 +49,7 @@ async function retry(attempts, milliseconds, label, action) {
 // On Windows `sf` is a .cmd file, so a shell must start it. The rest of each command is fixed text
 // and record IDs returned by the org; the alias comes from the environment, so it is checked.
 export function adminCommand(command, alias) {
-  if (!/^[w.@-]+$/.test(alias)) throw new Error(`Not a usable org alias: ${alias}`);
+  if (!/^[\w.@-]+$/.test(alias)) throw new Error(`Not a usable org alias: ${alias}`);
   return `sf ${command} --target-org "${alias}" --json`;
 }
 
