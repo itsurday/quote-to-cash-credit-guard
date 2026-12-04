@@ -1,0 +1,23 @@
+[
+  {
+    "id": "01p000000000001AAA",
+    "name": "ArEventIntakeService",
+    "totalLines": 10,
+    "totalCovered": 9,
+    "coveredPercent": 90
+  },
+  {
+    "id": "01p000000000002AAA",
+    "name": "InvoiceLedgerService",
+    "totalLines": 250,
+    "totalCovered": 224,
+    "coveredPercent": 90
+  },
+  {
+    "id": "01p000000000003AAA",
+    "name": "CreditPolicyService",
+    "totalLines": 6,
+    "totalCovered": 3,
+    "coveredPercent": 50
+  }
+]
