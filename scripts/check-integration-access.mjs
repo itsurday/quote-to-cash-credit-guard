@@ -46,13 +46,16 @@ async function retry(attempts, milliseconds, label, action) {
   }
 }
 
-// Admin steps run through the CLI. On Windows `sf` is a .cmd file, so a shell must start it;
-// the arguments here are fixed text and record IDs returned by the org.
+// On Windows `sf` is a .cmd file, so a shell must start it. The rest of each command is fixed text
+// and record IDs returned by the org; the alias comes from the environment, so it is checked.
+export function adminCommand(command, alias) {
+  if (!/^[w.@-]+$/.test(alias)) throw new Error(`Not a usable org alias: ${alias}`);
+  return `sf ${command} --target-org "${alias}" --json`;
+}
+
+// Admin steps (create and remove the probe records) run through the CLI.
 function sf(command) {
-  const output = execFileSync(`sf ${command} --target-org "${ORG_ALIAS}" --json`, {
-    encoding: "utf8",
-    shell: true
-  });
+  const output = execFileSync(adminCommand(command, ORG_ALIAS), { encoding: "utf8", shell: true });
   return JSON.parse(output).result;
 }
 
@@ -87,46 +90,47 @@ async function expectRefusal(label, errorCode, request) {
   console.log(`ok: refused: ${label}`);
 }
 
-async function main() {
-  const login = readConnection(process.env.SECRETS_DIR);
-  const token = await retry(LOGIN_ATTEMPTS, LOGIN_PAUSE_MS, "Waiting for the OAuth app", () =>
-    requestToken(login)
-  );
-  console.log("ok: JWT bearer login as the integration user");
-
-  const describe = async (name) =>
+// Describe results show object and field access without touching a record.
+async function checkSchema(token) {
+  const describe = (name) =>
     expectStatus(`describe ${name}`, 200, call(token, "GET", `/sobjects/${name}/describe`));
   const problems = findAccessProblems({
     event: await describe("AR_Event__c"),
     account: await describe("Account")
   });
   if (problems.length > 0) throw new Error(problems.join("; "));
+}
 
+async function checkAccount(token, path, key) {
+  // The account belongs to the admin: only the sharing rule can grant this.
+  await retry(SHARE_ATTEMPTS, SHARE_PAUSE_MS, "Waiting for sharing", () =>
+    expectStatus(
+      "edit a credit field on a shared AR customer",
+      204,
+      call(token, "PATCH", path, { Credit_Status__c: "Watch" })
+    )
+  );
+  await expectRefusal(
+    "change the customer key",
+    "INVALID_FIELD_FOR_INSERT_UPDATE",
+    call(token, "PATCH", path, { AR_Customer_Id__c: `${key}-X` })
+  );
+  await expectRefusal(
+    "rename the account",
+    "FIELD_CUSTOM_VALIDATION_EXCEPTION",
+    call(token, "PATCH", path, { Name: "Renamed by integration" })
+  );
+}
+
+// Works on committed records and removes them afterwards, whatever happens.
+async function checkRecords(token) {
   const key = `CHECK-${Date.now()}`;
   const account = sf(
     `data create record --sobject Account --values "Name='Access check' AR_Customer_Id__c=${key}"`
   );
   let eventId;
   try {
-    const path = `/sobjects/Account/${account.id}`;
-    // The account belongs to the admin: only the sharing rule can grant this.
-    await retry(SHARE_ATTEMPTS, SHARE_PAUSE_MS, "Waiting for sharing", () =>
-      expectStatus(
-        "edit a credit field on a shared AR customer",
-        204,
-        call(token, "PATCH", path, { Credit_Status__c: "Watch" })
-      )
-    );
-    await expectRefusal(
-      "change the customer key",
-      "INVALID_FIELD_FOR_INSERT_UPDATE",
-      call(token, "PATCH", path, { AR_Customer_Id__c: `${key}-X` })
-    );
-    await expectRefusal(
-      "rename the account",
-      "FIELD_CUSTOM_VALIDATION_EXCEPTION",
-      call(token, "PATCH", path, { Name: "Renamed by integration" })
-    );
+    await checkAccount(token, `/sobjects/Account/${account.id}`, key);
     const created = await expectStatus(
       "create an AR event",
       201,
@@ -142,6 +146,17 @@ async function main() {
     if (eventId) sf(`data delete record --sobject AR_Event__c --record-id ${eventId}`);
     sf(`data delete record --sobject Account --record-id ${account.id}`);
   }
+}
+
+async function main() {
+  const login = readConnection(process.env.SECRETS_DIR);
+  const token = await retry(LOGIN_ATTEMPTS, LOGIN_PAUSE_MS, "Waiting for the OAuth app", () =>
+    requestToken(login)
+  );
+  console.log("ok: JWT bearer login as the integration user");
+
+  await checkSchema(token);
+  await checkRecords(token);
   console.log("Integration user access: as documented.");
 }
 

@@ -135,9 +135,8 @@ ensure_key_pair() {
   fi
   mkdir -p "$SECRETS_DIR"
   # MSYS_NO_PATHCONV stops Git Bash from rewriting the subject as a file path.
-  MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
-    -subj "/CN=qtc-ar-integration" -keyout "$KEY_FILE" -out "$CERT_FILE" 2>/dev/null
-  chmod 600 "$KEY_FILE"
+  # The umask keeps the key unreadable to others from the moment it exists.
+  (umask 077 && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 365     -subj "/CN=qtc-ar-integration" -keyout "$KEY_FILE" -out "$CERT_FILE" 2>/dev/null)
 }
 
 deploy_oauth_app() {
