@@ -1,6 +1,6 @@
 # ADR 0003: CPQ: real package or nothing
 
-- Status: Accepted (from the approved spec). Spike pending.
+- Status: Accepted. Spike **passed** on 2026-12-03.
 - Date: 2026-12-03
 
 ## Context
@@ -18,6 +18,53 @@ permission set licence.
   `QuoteSource` interface.
 - Fail: no imitation pricing engine. The README states the gap and why.
 
+## Spike result: PASS
+
+Time used: about 15 minutes of the half-day box, research included (about 22:15 to 22:29 US Central).
+Salesforce CLI 2.159.7.
+
+### Steps
+
+1. Definition file [`config/cpq-scratch-def.json`](../../config/cpq-scratch-def.json): edition
+   `Developer`, feature `CPQ`.
+2. Package version: **Salesforce CPQ Summer '26, 262.4**, ID `04tal000007EVZNAA4`, read on 2026-12-03
+   from <https://install.steelbrick.com/installcpq> (the page needs a browser to show the links).
+3. Create the org, install, assign the licence and permission sets:
+
+```bash
+sf org create scratch --target-dev-hub dev-hub --definition-file config/cpq-scratch-def.json \
+  --alias qtc-cpq-spike --duration-days 1 --wait 9
+sf package install --package 04tal000007EVZNAA4 --target-org qtc-cpq-spike \
+  --security-type AllUsers --wait 9 --publish-wait 5 --no-prompt
+sf org assign permsetlicense --name SalesforceCPQ_CPQStandardPerm --target-org qtc-cpq-spike
+sf org assign permset --name SBQQ__SteelBrickCPQPSLAccess --name SBQQ__SteelBrickCPQAdmin \
+  --target-org qtc-cpq-spike
+```
+
+### Evidence
+
+| Check | Result |
+|---|---|
+| Scratch org with feature `CPQ` | Created, 16 seconds |
+| `sf package install` | `Successfully installed package [04tal000007EVZNAA4]`, about 5 minutes |
+| `sf package installed list` | Salesforce CPQ, namespace `SBQQ`, version 262.4.0.1 |
+| Permission set licences in the org | `SalesforceCPQ_CPQStandardPerm` (4), `SalesforceCPQ_CPQAAPerm` (4) |
+| Licence and permission set assignment | Succeeded |
+| `sf data create record --sobject SBQQ__Quote__c --values "SBQQ__Status__c=Draft"` | Created quote `Q-00000` |
+
+There were no errors. The only warning was about future capitalisation of record type names.
+
+### Not checked
+
+- **Price calculation.** A community guide says the package's calculation service must be authorised
+  once in the browser (Installed Packages, Configure, Pricing and Calculation). A golden-quote check
+  that runs in CI depends on how that works without a person. Test this first in week 2.
+- Advanced Approvals was not installed.
+
+The spike org was deleted straight afterwards.
+
 ## Consequences
 
-The CPQ evidence is real or absent, never faked.
+- Week 2 may add the CPQ bundle, price rule, discount schedule and golden-quote check.
+- Week 1 does not depend on CPQ. The main scratch definition does not include the feature.
+- The CPQ evidence is real or absent, never faked.

@@ -108,7 +108,7 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 |---|---|
 | [0001](adr/0001-configure-first.md) | Configure first, build only the integration core |
 | [0002](adr/0002-two-layer-idempotency.md) | Two-layer idempotency |
-| [0003](adr/0003-cpq-real-package-or-nothing.md) | CPQ: real package or nothing |
+| [0003](adr/0003-cpq-real-package-or-nothing.md) | CPQ: real package or nothing (spike passed) |
 | [0004](adr/0004-stack-and-tooling.md) | Salesforce-native stack with Node tooling |
 | [0005](adr/0005-code-structure-and-layering.md) | Code structure and layering |
 | [0006](adr/0006-data-access-and-security.md) | Data access through selectors in user mode |
