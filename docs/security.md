@@ -102,6 +102,11 @@ collections and finance rules have the same shape but no live check yet.
 
 ## Open items and accepted risks
 
+- An unexpected platform error (a governor limit, a missing grant) is not caught by the endpoint:
+  Salesforce rolls the request back and answers 500 with its own message, which can name classes and
+  fields. Only a signed-in user with access to the class sees it.
+- No size limit applies below the platform's own. A request with very large values can run out of
+  heap and fail as a whole, every time it is sent.
 - Stored payloads, rejected ones included, are kept as received and have no retention rule. A sender
   that keeps sending different bad payloads adds rows; the app sets no rate limit of its own beyond
   the org's API limits.
