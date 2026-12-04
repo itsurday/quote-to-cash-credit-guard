@@ -1,0 +1,95 @@
+# Security and sharing
+
+Status: data model and access are built. Apex entry points, the event subscriber, quote approval and
+collections routing are not built yet; their access is added with them.
+
+## Org-wide defaults
+
+| Object | Internal default | Why |
+|---|---|---|
+| Account | Private | Credit data is on the account. A rep sees only accounts shared with them |
+| Contact | Controlled by parent (the scratch org's default) | Follows the account |
+| Case, Opportunity | Private | Salesforce requires this once accounts are private |
+| `AR_Event__c` | Private | Raw integration data. The integration user owns it; otherwise only admins see it |
+| `Invoice__c` | Public read only | The integration user owns every invoice. Object permission decides who reads, and only some permission sets grant it ([ADR 0011](adr/0011-record-access.md)) |
+
+## How people get access to AR customers
+
+Criteria sharing rules share every account that has an `AR_Customer_Id__c` with a public group.
+
+| Group | Access to AR customer accounts | Members |
+|---|---|---|
+| `AR_Integration_Access` | Read and edit | The integration user, added by `setup.sh` |
+| `Collections_Account_Access` | Read | Collections agents, added by an admin |
+| `Finance_Account_Access` | Read | Finance approvers, added by an admin |
+
+A permission set grants object and field access, **not records**. A new collections agent or finance
+approver needs both the permission set and the group.
+
+## Who can see and change what
+
+R = read, C = create, E = edit, D = delete, `-` = nothing added. "Admin" is the user who runs
+`setup.sh` and holds `AR_Admin`; the System Administrator profile also has View All Data and Modify
+All Data.
+
+| Data | Sales rep (`Sales_Rep_Credit_Read`) | Collections (`Collections_Agent`) | Finance (`Finance_Approver`) | Integration (`AR_Integration`) | Admin (`AR_Admin`) |
+|---|---|---|---|---|---|
+| Account records visible | Own and otherwise shared | AR customers | AR customers | AR customers | All |
+| `Credit_Status__c`, `Past_Due_Amount__c`, `Credit_Hold__c` | R | R | R | R E | R E |
+| `AR_Customer_Id__c` | R | R | R | R | R E |
+| Account name and owner | From the rep's profile | R | R | R (a validation rule blocks changes) | From profile |
+| `Invoice__c` | - | R | R | R C E | R C E D |
+| `AR_Event__c` | - | - | - | R C E (own records) | R C E D |
+| `AR_Signal__e` | - | - | - | R C | From profile |
+| Case | From the rep's profile | R E (records: see open items) | - | - | From profile |
+| `Case.Invoice__c` | - | R | - | - | R E |
+| `Credit_Policy__mdt` | - | - | R | R | R |
+
+No project permission set grants View All, Modify All, View All Data or Modify All Data. Tests check
+this twice: on the XML (`tests/scripts/metadata.test.mjs`) and in the org (`SecurityModelTest`).
+
+A rep who owns an account can edit its ordinary fields through their profile, but not the credit
+fields: no profile is granted access to them.
+
+## The integration user
+
+| Property | Value |
+|---|---|
+| Licence | Salesforce Integration, with the Salesforce API Integration permission set licence |
+| Profile | Minimum Access - API Only Integrations: no screen login, no object access of its own |
+| Permission sets | `AR_Integration` only |
+| Sign-in | OAuth 2.0 JWT bearer through the `AR_Replay_App` External Client App ([ADR 0010](adr/0010-external-client-app.md)) |
+| Who may use the app | Only users pre-authorised through `AR_Integration` |
+
+`AR_Integration` needs object Edit on Account to set the credit fields. That also makes the standard
+fields `Name` and `OwnerId` writable, and field-level security cannot close them. The custom
+permission `AR_Fields_Only` and the validation rule `AR_Integration_Edits_AR_Fields_Only` do.
+
+## Secrets
+
+The first run of `setup.sh` creates a key pair in `.secrets/` (ignored by Git). The private key never
+leaves the machine; only the certificate goes to the org. The org generates the consumer key, which
+is written to `.secrets/ar-integration.connection.json`. Nothing secret is committed, and the script
+prints neither the key nor an access token.
+
+## How it is verified
+
+| Check | Command | Proves |
+|---|---|---|
+| Static metadata checks | `npm test` | Permission sets, sharing settings and the OAuth policy as committed |
+| Persona tests | `bash scripts/run-apex-tests.sh` | `System.runAs` as each persona in user mode: what is allowed and what is refused |
+| Live access check | `node scripts/check-integration-access.mjs` | The real integration user: JWT sign-in, sharing rule on a committed record, refusals |
+
+Criteria sharing rules run after a commit, so Apex tests cannot exercise them. The persona tests share
+their records with the group by hand; the live check proves the integration rule itself. The
+collections and finance rules have the same shape but no live check yet.
+
+## Open items and accepted risks
+
+- No permission set or sharing rule yet decides which **cases** a collections agent sees. Cases are
+  private; the collections queue arrives with the Service Cloud work.
+- The integration user owns the events it creates and may edit them, including their status. There is
+  no separate immutable audit log.
+- An admin can add anyone to the three groups. Group membership is not in source control.
+- The certificate is self-signed and valid for one year. To rotate it, delete
+  `.secrets/ar-integration.*` and run `setup.sh` again.
