@@ -1,0 +1,116 @@
+# Architecture
+
+This document describes the design from the approved spec. At this stage the repository holds the
+skeleton only. Each component below is built by a later ticket.
+
+## Problem
+
+A company sells advertising and software to thousands of business customers. Sales works in the CRM.
+Invoices, payments, credit limits and collections live in an accounts-receivable (AR) platform. When
+the two are not connected, a sales rep can quote a customer that is already past due. An integration
+between them usually fails in dull, expensive ways: a retried message counts a payment twice, a late
+message moves a paid invoice back to past due, or an unknown customer is silently dropped.
+
+## Components and data flow
+
+```
+ [AR replay CLI (Node)]   fixtures/*.json  (duplicates, out-of-order, unknown customer)
+        | HTTPS, OAuth 2.0 JWT bearer (integration user, AR_Integration permission set)
+        v
+ POST /services/apexrest/ar/v1/events      ArEventResource -> ArEventIntakeService
+        |  validate -> upsert AR_Event__c on Event_Key__c (unique external ID)   [idempotency 1]
+        |  new rows only -> publish AR_Signal__e (publish after commit)
+        |  response per event: ACCEPTED | DUPLICATE | REJECTED(reason)
+        v
+ AR_Signal__e trigger (runs as the integration user, batch 200)
+        |  InvoiceLedgerService: lock Invoice__c rows, apply only if sequence > Last_Sequence__c,
+        |      else mark the AR_Event__c STALE                                    [idempotency 2]
+        |  CreditPolicyService: recompute Account.Credit_Status__c and Past_Due_Amount__c
+        |  checkpoint each event; retry on row-lock errors, at most 3 times, then FAILED
+        v
+ Invoice__c / Account changes
+        |-> Flow: invoice Past_Due -> Collections case + entitlement -> assignment rule
+        |        -> Collections queue -> Omni-Channel pushes to an available agent
+        |-> Flow: invoice Paid -> close the case, complete the case milestones
+        '-> Quote formula fields -> approval process entry criteria + validation rule
+```
+
+| Component | Kind | Responsibility |
+|---|---|---|
+| `tools/replay` | Node CLI | Plays the AR system: sends fixtures, prints a summary, compares balances |
+| `ArEventResource` | Apex REST | Contract only: parse, call the service, serialise per-event results |
+| `ArEventIntakeService` | Apex | Validate, deduplicate by unique key, publish signals for new events |
+| `AR_Signal__e` | Platform event | Separates intake from processing |
+| `InvoiceLedgerService` | Apex | Apply events to invoices in order, under a row lock |
+| `CreditPolicyService` | Apex | Derive credit status from `Credit_Policy__mdt` |
+| `selectors/` | Apex | All SOQL, in user mode |
+| Approval process, validation rule | Configuration | Quote gate for accounts on Watch or Hold, and for large discounts |
+| Flows, entitlement process, assignment rule, Omni-Channel | Configuration | Collections case lifecycle, SLA and routing |
+
+## Layers
+
+Dependencies point inward, from the edge to the rules:
+
+1. **Entry points** (`ArEventResource`, triggers and their handlers) translate input. No business rules.
+2. **Services** hold the rules: validation, ordering, credit calculation.
+3. **Selectors** hold queries. Services do not write inline SOQL.
+4. **Configuration** (approvals, Flows, SLAs, routing) reacts to record changes that services make.
+
+See [ADR 0005](adr/0005-code-structure-and-layering.md).
+
+## Data model
+
+| Object | Key fields |
+|---|---|
+| `AR_Event__c` | `Event_Key__c` (unique external ID), type, customer ID, invoice number, sequence, payload, status (`ACCEPTED`, `APPLIED`, `STALE`, `REJECTED`, `FAILED`), reason |
+| `Invoice__c` | `Invoice_Number__c` (unique external ID), account, amount, open balance, due date, status, `Last_Sequence__c` |
+| `Account` | `AR_Customer_Id__c` (unique external ID), `Credit_Status__c`, `Past_Due_Amount__c`, `Credit_Hold__c` |
+| `Case` | lookup to `Invoice__c` |
+| `Credit_Policy__mdt` | Watch and Hold thresholds, maximum discount without Finance approval |
+
+## Integration points
+
+| Point | Direction | Contract |
+|---|---|---|
+| `POST /services/apexrest/ar/v1/events` | AR to Salesforce | Versioned URL, up to 200 events per call, partial success, JSON schema in `docs/api/` |
+| `AR_Signal__e` | Inside Salesforce | High-volume platform event, published after commit, delivered at least once |
+| OAuth 2.0 JWT bearer | AR to Salesforce | Dedicated integration user, least-privilege permission set |
+
+The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, and the invoice's
+**absolute** open balance after the event. The design depends on this (ADR 0002).
+
+## Quality attributes
+
+| Attribute | Scenario | How the design meets it |
+|---|---|---|
+| Correct under retries | The same batch sent 3 times leaves balances unchanged | Upsert on a unique external ID; only new rows publish; the ledger also checks the sequence |
+| Ordering | `PAYMENT_APPLIED` (sequence 3) arrives before `INVOICE_PAST_DUE` (sequence 2): the invoice ends Paid | Per-invoice `Last_Sequence__c` guard under `FOR UPDATE`; stale events are kept and marked |
+| Throughput and limits | 2,000 events in 10 calls of 200, no limit exceptions | Bulk services (one query and one DML per collection), high-volume platform event |
+| Failure visibility | An unknown customer or a failed event is never silent | `REJECTED` and `FAILED` rows with a reason; an "AR Integration Health" list view and report |
+| Security | Reps cannot change credit data | Private sharing, dedicated integration user, field-level security, `WITH USER_MODE` |
+| Testability | Critical classes at 90% or more; duplicate and out-of-order cases asserted | `Test.getEventBus().deliver()`, `System.runAs` persona tests, CI coverage gate |
+| Changeability | Finance changes a threshold without a code change | Custom metadata for the credit policy; approvals and SLAs are configuration |
+
+## Key trade-offs
+
+| Decision | Options | Chosen | Cost |
+|---|---|---|---|
+| Intake | Process in the REST call / store and publish an event / Bulk API upsert | Store and publish | One more hop; results are eventually consistent (seconds) |
+| Idempotency | SOQL "exists?" check / unique external ID upsert | Unique external ID | Needs a key from the sender. A SOQL check lets two parallel requests both pass |
+| Case creation | Apex / record-triggered Flow | Flow | Flow logic needs its own tests and naming rules |
+| Credit thresholds | Constants / custom setting / custom metadata | Custom metadata | Changes go through deployment |
+| CPQ | Own pricing engine / standard Quote only / real package | Real package; never an imitation | Week 1 shows approval logic on the standard Quote only (ADR 0003) |
+| CI | Paid release tool / DevOps Center / GitHub Actions | GitHub Actions | We script the org lifecycle ourselves |
+
+## Decision records
+
+| ADR | Decision |
+|---|---|
+| [0001](adr/0001-configure-first.md) | Configure first, build only the integration core |
+| [0002](adr/0002-two-layer-idempotency.md) | Two-layer idempotency |
+| [0003](adr/0003-cpq-real-package-or-nothing.md) | CPQ: real package or nothing |
+| [0004](adr/0004-stack-and-tooling.md) | Salesforce-native stack with Node tooling |
+| [0005](adr/0005-code-structure-and-layering.md) | Code structure and layering |
+| [0006](adr/0006-data-access-and-security.md) | Data access through selectors in user mode |
+| [0007](adr/0007-integration-style.md) | Inbound REST plus platform event |
+| [0008](adr/0008-testing-and-quality-gates.md) | Testing approach and quality gates |
