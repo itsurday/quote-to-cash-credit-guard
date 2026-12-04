@@ -1,21 +1,13 @@
 // Runs scripts/setup.sh against a stand-in `sf` command, so no org is touched.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runScript, writeCommand } from "../helpers/bash.mjs";
 
 const script = fileURLToPath(new URL("../../scripts/setup.sh", import.meta.url));
-
-// On Windows a bare "bash" can resolve to WSL, so prefer the one shipped with Git.
-function findBash() {
-  if (process.platform !== "win32") return "bash";
-  const execPath = execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim();
-  const gitBash = resolve(execPath, "../../../bin/bash.exe");
-  return existsSync(gitBash) ? gitBash : "bash";
-}
 
 const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
@@ -27,19 +19,16 @@ case "$1 $2" in
 esac
 `;
 
-function runSetup({ answers = false, aliases = [], remaining = 10 } = {}) {
+function runSetup({ answers = false, aliases = [], remaining = 10, allowCreate } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "setup-test-"));
   const log = join(directory, "calls.log");
-  writeFileSync(join(directory, "sf"), FAKE_SF);
-  chmodSync(join(directory, "sf"), 0o755);
+  writeCommand(join(directory, "sf"), FAKE_SF);
   writeFileSync(log, "");
-  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH");
-  const result = spawnSync(findBash(), [script], {
-    encoding: "utf8",
+  const result = runScript(script, {
+    commandDirectory: directory,
     env: {
-      ...process.env,
-      [pathKey]: `${directory}${delimiter}${process.env[pathKey]}`,
       ORG_ALIAS: "test-alias",
+      ...(allowCreate === undefined ? {} : { ALLOW_CREATE: String(allowCreate) }),
       FAKE_SF_LOG: log,
       FAKE_ORG_ANSWERS: String(answers),
       FAKE_ALIASES: JSON.stringify(aliases),
@@ -73,6 +62,13 @@ describe("scripts/setup.sh", () => {
     const result = runSetup({ remaining: 2 });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Fewer than 3/);
+    assert.doesNotMatch(result.calls, /org create scratch/);
+  });
+
+  test("never creates an org when creation is switched off", () => {
+    const result = runSetup({ allowCreate: false });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ALLOW_CREATE=false/);
     assert.doesNotMatch(result.calls, /org create scratch/);
   });
 });

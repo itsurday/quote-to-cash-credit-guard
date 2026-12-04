@@ -1,0 +1,76 @@
+// Runs scripts/verify-local.sh in a throwaway project with stand-in commands.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runScript, writeCommand } from "../helpers/bash.mjs";
+
+const source = fileURLToPath(new URL("../../scripts/verify-local.sh", import.meta.url));
+
+const FAKE_NPM = `#!/usr/bin/env bash
+[[ "$*" == *"$FAKE_FAILING"* ]] && { echo "npm broke"; exit 1; }
+echo "ok"
+`;
+const FAKE_SF = `#!/usr/bin/env bash
+echo "Found 0 violations."
+`;
+const FAKE_SETUP = `#!/usr/bin/env bash
+echo "ALLOW_CREATE=$ALLOW_CREATE"
+echo "force-app holds no metadata yet. Nothing to deploy."
+[[ "$FAKE_FAILING" != "setup" ]]
+`;
+const FAKE_APEX = `#!/usr/bin/env bash
+echo "No Apex tests yet."
+`;
+
+function runVerify({ failing = "nothing" } = {}) {
+  const project = mkdtempSync(join(tmpdir(), "verify-test-"));
+  const commands = join(project, "bin");
+  mkdirSync(join(project, "scripts"));
+  mkdirSync(commands);
+  copyFileSync(source, join(project, "scripts", "verify-local.sh"));
+  writeCommand(join(project, "scripts", "setup.sh"), FAKE_SETUP);
+  writeCommand(join(project, "scripts", "run-apex-tests.sh"), FAKE_APEX);
+  writeCommand(join(commands, "npm"), FAKE_NPM);
+  writeCommand(join(commands, "sf"), FAKE_SF);
+  return runScript(join(project, "scripts", "verify-local.sh"), {
+    commandDirectory: commands,
+    env: { FAKE_FAILING: failing, ALLOW_CREATE: "" }
+  });
+}
+
+describe("scripts/verify-local.sh", () => {
+  test("exits 0 and reports every check as passed", () => {
+    const result = runVerify();
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout.match(/\| PASS \|/g).length, 6);
+    assert.match(result.stdout, /RESULT: PASS/);
+  });
+
+  test("shows what a passing check did not cover", () => {
+    const { stdout } = runVerify();
+    assert.match(stdout, /Nothing to deploy/);
+    assert.match(stdout, /No Apex tests yet/);
+  });
+
+  test("runs the remaining checks after a failure and exits 1", () => {
+    const result = runVerify({ failing: "format:check" });
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /\| Format check \| FAIL \|/);
+    assert.equal(result.stdout.match(/\| PASS \|/g).length, 5);
+    assert.match(result.stdout, /npm broke/);
+    assert.match(result.stdout, /RESULT: FAIL/);
+  });
+
+  test("does not run Apex tests against a failed setup", () => {
+    const result = runVerify({ failing: "setup" });
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /\| Apex tests and coverage gate \| SKIPPED \|/);
+  });
+
+  test("does not let setup create an org unless asked", () => {
+    assert.match(runVerify({ failing: "setup" }).stdout, /ALLOW_CREATE=false/);
+  });
+});
