@@ -117,4 +117,4 @@ engine. Evidence and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing
 
 ## Decisions
 
-[Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/)
+[Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/) · [AI log](docs/ai-log.md)
