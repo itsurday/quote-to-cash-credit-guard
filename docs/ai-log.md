@@ -65,3 +65,10 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   connected app (ADR 0010).
 - **Checked:** persona tests with `System.runAs`, and a JWT sign-in as the integration user that
   reads, writes and is refused on real records.
+
+## 2026-12-04: Review of the access check
+
+- **Wrong:** a generated edit lost a backslash, so the new alias check refused every normal alias.
+  The unit test failed, but the command chain piped the test output and committed anyway.
+- **Changed:** fixed in a follow-up commit, and checks before a commit now depend on the exit status
+  of the test command itself, not of a pipe.
