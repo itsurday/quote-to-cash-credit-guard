@@ -63,6 +63,10 @@ The script deploys the source, gives you the `AR_Admin` permission set, creates 
 integration user, and deploys the OAuth app it signs in with. The key pair is generated into
 `.secrets/` (never committed). There is no seed data yet. It is safe to run again.
 
+The org is built from source. If it was last deployed from another copy of the repository, or changed
+in Setup, the deploy stops with a conflict. Retrieve the changes you want to keep, or overwrite them
+with `sf project deploy start --source-dir force-app --ignore-conflicts`, then run the script again.
+
 ## How to test
 
 Everything at once, against the project scratch org (create it first with `scripts/setup.sh`):

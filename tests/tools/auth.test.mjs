@@ -50,7 +50,7 @@ describe("tools/replay/auth.mjs", () => {
     });
     await assert.rejects(
       requestToken({ connection, privateKey, fetch: html }),
-      /Login failed (404).*x.example.com.*setup.sh/
+      /Login failed \(404\).*x\.example\.com.*setup\.sh/
     );
   });
 

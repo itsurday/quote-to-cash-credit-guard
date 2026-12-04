@@ -39,7 +39,12 @@ export async function requestToken({ connection, privateKey, fetch = globalThis.
       assertion: buildAssertion({ connection, privateKey })
     })
   });
-  const body = await response.json();
+  const body = await response.json().catch(() => {
+    throw new Error(
+      `Login failed (${response.status}): ${connection.instanceUrl} did not answer with JSON. ` +
+        "If the org was replaced, run scripts/setup.sh again."
+    );
+  });
   if (!response.ok) {
     throw new Error(
       `Login failed (${response.status}) ${body.error}: ${body.error_description ?? ""}`
