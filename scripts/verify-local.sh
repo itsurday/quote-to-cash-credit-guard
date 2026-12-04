@@ -7,7 +7,9 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
 
-export ALLOW_CREATE="${ALLOW_CREATE:-false}"
+# Only the setup step gets this: exported, it would reach npm test and change its results.
+allow_create="${ALLOW_CREATE:-false}"
+unset ALLOW_CREATE
 LOG_DIR="test-results/verify"
 # Lines worth showing even when a check passes: they say what it did and did not cover.
 NOTE_PATTERN='Nothing to deploy|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^. (tests|pass|fail) [0-9]+|^\| .*%'
@@ -46,7 +48,7 @@ check "Node tests" node-tests npm test
 check "Code Analyzer (severity 1-2)" code-analyzer \
   sf code-analyzer run --workspace . --target force-app --target scripts --target tests \
   --config-file code-analyzer.yml --severity-threshold 2
-check "Scratch org setup and deploy" setup bash scripts/setup.sh
+check "Scratch org setup and deploy" setup env ALLOW_CREATE="$allow_create" bash scripts/setup.sh
 if [[ "$last_status" == "PASS" ]]; then
   check "Apex tests and coverage gate" apex bash scripts/run-apex-tests.sh
 else
