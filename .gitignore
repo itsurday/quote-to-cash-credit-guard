@@ -1,0 +1,32 @@
+# Salesforce CLI state and auth (never commit)
+.sf/
+.sfdx/
+.localdevserver/
+authFile*.json
+*.sfdxurl
+
+# Keys and secrets
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.jks
+.env
+.env.*
+.secrets/
+
+# Node
+node_modules/
+coverage/
+npm-debug.log*
+
+# Generated test and scan output
+test-results/
+code-analyzer-results.*
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

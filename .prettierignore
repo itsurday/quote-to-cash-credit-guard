@@ -1,0 +1,7 @@
+node_modules/
+coverage/
+test-results/
+.sf/
+.sfdx/
+package-lock.json
+*.md

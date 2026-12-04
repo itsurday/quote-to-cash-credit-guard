@@ -1,0 +1,9 @@
+{
+  "orgName": "Credit Guard CPQ Spike",
+  "edition": "Developer",
+  "features": ["CPQ"],
+  "settings": {
+    "lightningExperienceSettings": { "enableS1DesktopEnabled": true },
+    "quoteSettings": { "enableQuote": true }
+  }
+}

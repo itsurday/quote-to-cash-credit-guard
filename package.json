@@ -1,0 +1,23 @@
+{
+  "name": "quote-to-cash-credit-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Salesforce app that takes in accounts-receivable events safely and shows credit status to sales.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-apex": "^2.4.0"
+  }
+}
