@@ -1,7 +1,7 @@
 // Runs scripts/setup.sh against a stand-in `sf` command, so no org is touched.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,15 +12,32 @@ const script = fileURLToPath(new URL("../../scripts/setup.sh", import.meta.url))
 const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
-  "data query") [[ "$FAKE_ORG_ANSWERS" == "true" ]] ;;
+  "data query")
+    if [[ "$*" == *"FROM User"* ]]; then
+      echo '{"status":0,"result":{"records":[{"Username":"ar.integration.00d@qtc-guard.example.com"}]}}'
+    else
+      [[ "$FAKE_ORG_ANSWERS" == "true" ]]
+    fi ;;
+  "apex run") [[ "$FAKE_APEX_FAILS" != "true" ]] ;;
+  "org display") echo '{"status":0,"result":{"instanceUrl":"https://example.scratch.my.salesforce.com","accessToken":"SECRET-TOKEN"}}' ;;
+  "project retrieve")
+    while [[ $# -gt 0 ]]; do [[ "$1" == "--target-metadata-dir" ]] && target="$2"; shift; done
+    mkdir -p "$target/unpackaged/unpackaged/extlClntAppGlobalOauthSets"
+    echo "<x><consumerKey>FAKE-CONSUMER-KEY</consumerKey></x>" > "$target/unpackaged/unpackaged/extlClntAppGlobalOauthSets/AR_Replay_App_glbl.ecaGlblOauth" ;;
   "alias list") echo "{\\"status\\":0,\\"result\\":$FAKE_ALIASES}" ;;
   "org list") echo "{\\"status\\":0,\\"result\\":[{\\"name\\":\\"ActiveScratchOrgs\\",\\"max\\":20,\\"remaining\\":$FAKE_REMAINING},{\\"name\\":\\"DailyScratchOrgs\\",\\"max\\":40,\\"remaining\\":40}]}" ;;
   *) exit 0 ;;
 esac
 `;
 
-function runSetup({ answers = false, aliases = [], remaining = 10, allowCreate = true } = {}) {
-  const directory = mkdtempSync(join(tmpdir(), "setup-test-"));
+function runSetup({
+  answers = false,
+  aliases = [],
+  remaining = 10,
+  allowCreate = true,
+  apexFails = false,
+  directory = mkdtempSync(join(tmpdir(), "setup-test-"))
+} = {}) {
   const log = join(directory, "calls.log");
   writeCommand(join(directory, "sf"), FAKE_SF);
   writeFileSync(log, "");
@@ -35,10 +52,13 @@ function runSetup({ answers = false, aliases = [], remaining = 10, allowCreate =
       FAKE_SF_LOG: log,
       FAKE_ORG_ANSWERS: String(answers),
       FAKE_ALIASES: JSON.stringify(aliases),
-      FAKE_REMAINING: String(remaining)
+      FAKE_REMAINING: String(remaining),
+      FAKE_APEX_FAILS: String(apexFails),
+      // Keys and connection details go to the throwaway folder, never to the project's .secrets.
+      SECRETS_DIR: join(directory, "secrets")
     }
   });
-  return { ...result, calls: readFileSync(log, "utf8") };
+  return { ...result, directory, calls: readFileSync(log, "utf8") };
 }
 
 describe("scripts/setup.sh", () => {
@@ -73,5 +93,49 @@ describe("scripts/setup.sh", () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /ALLOW_CREATE=false/);
     assert.doesNotMatch(result.calls, /org create scratch/);
+  });
+
+  test("assigns the admin set and creates the integration user after the deploy", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const deploy = calls.indexOf("project deploy start --target-org test-alias --source-dir");
+    const user = calls.indexOf("apex run --file scripts/apex/integration-user.apex");
+    assert.ok(deploy >= 0 && user > deploy, calls);
+    assert.match(calls, /org assign permset --name AR_Admin/);
+  });
+
+  test("deploys the OAuth app and records how to connect to it", () => {
+    const { status, stderr, calls, directory } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    assert.match(calls, /project deploy start .*--metadata-dir/);
+    const connection = JSON.parse(
+      readFileSync(join(directory, "secrets", "ar-integration.connection.json"), "utf8")
+    );
+    assert.deepEqual(connection, {
+      instanceUrl: "https://example.scratch.my.salesforce.com",
+      username: "ar.integration.00d@qtc-guard.example.com",
+      consumerKey: "FAKE-CONSUMER-KEY"
+    });
+    assert.ok(existsSync(join(directory, "secrets", "ar-integration.key")));
+  });
+
+  test("keeps the key it already has", () => {
+    const first = runSetup({ answers: true });
+    const keyFile = join(first.directory, "secrets", "ar-integration.key");
+    const key = readFileSync(keyFile, "utf8");
+    const second = runSetup({ answers: true, directory: first.directory });
+    assert.equal(second.status, 0, second.stderr);
+    assert.equal(readFileSync(keyFile, "utf8"), key);
+  });
+
+  test("prints neither the key nor an access token", () => {
+    const { stdout, stderr } = runSetup({ answers: true });
+    assert.doesNotMatch(stdout + stderr, /PRIVATE KEY|SECRET-TOKEN/);
+  });
+
+  test("stops when the integration user cannot be created", () => {
+    const { status, calls } = runSetup({ answers: true, apexFails: true });
+    assert.notEqual(status, 0);
+    assert.doesNotMatch(calls, /--metadata-dir/);
   });
 });

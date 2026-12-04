@@ -1,7 +1,7 @@
 // Runs scripts/verify-local.sh in a throwaway project with stand-in commands.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +26,7 @@ echo "force-app holds no metadata yet. Nothing to deploy."
 const FAKE_APEX = `#!/usr/bin/env bash
 echo "No Apex tests yet."
 `;
+const FAKE_ACCESS = 'console.log("Integration user access: as documented.");\n';
 
 function runVerify({ failing = "nothing", locale = "C.UTF-8" } = {}) {
   const project = mkdtempSync(join(tmpdir(), "verify-test-"));
@@ -35,6 +36,7 @@ function runVerify({ failing = "nothing", locale = "C.UTF-8" } = {}) {
   copyFileSync(source, join(project, "scripts", "verify-local.sh"));
   writeCommand(join(project, "scripts", "setup.sh"), FAKE_SETUP);
   writeCommand(join(project, "scripts", "run-apex-tests.sh"), FAKE_APEX);
+  writeFileSync(join(project, "scripts", "check-integration-access.mjs"), FAKE_ACCESS);
   writeCommand(join(commands, "npm"), FAKE_NPM);
   writeCommand(join(commands, "sf"), FAKE_SF);
   return runScript(join(project, "scripts", "verify-local.sh"), {
@@ -47,7 +49,7 @@ describe("scripts/verify-local.sh", () => {
   test("exits 0 and reports every check as passed", () => {
     const result = runVerify();
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.equal(result.stdout.match(/\| PASS \|/g).length, 6);
+    assert.equal(result.stdout.match(/\| PASS \|/g).length, 7);
     assert.match(result.stdout, /RESULT: PASS/);
   });
 
@@ -61,7 +63,7 @@ describe("scripts/verify-local.sh", () => {
     const result = runVerify({ failing: "format:check" });
     assert.equal(result.status, 1);
     assert.match(result.stdout, /\| Format check \| FAIL \|/);
-    assert.equal(result.stdout.match(/\| PASS \|/g).length, 5);
+    assert.equal(result.stdout.match(/\| PASS \|/g).length, 6);
     assert.match(result.stdout, /npm broke/);
     assert.match(result.stdout, /RESULT: FAIL/);
   });
@@ -70,6 +72,7 @@ describe("scripts/verify-local.sh", () => {
     const result = runVerify({ failing: "setup" });
     assert.equal(result.status, 1);
     assert.match(result.stdout, /\| Apex tests and coverage gate \| SKIPPED \|/);
+    assert.match(result.stdout, /\| Integration user access \| SKIPPED \|/);
   });
 
   test("does not let setup create an org unless asked", () => {

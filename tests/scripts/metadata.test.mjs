@@ -136,6 +136,24 @@ describe("sharing", () => {
   });
 });
 
+describe("OAuth app", () => {
+  const app = (path) =>
+    readFileSync(new URL(`../../config/external-client-app/${path}`, import.meta.url), "utf8");
+
+  test("only users pre-authorised by the integration permission set may use it", () => {
+    const xml = app("extlClntAppOauthPolicies/AR_Replay_App_oauth_defaultPolicy.ecaOauthPlcy");
+    assert.equal(value(xml, "permittedUsersPolicyType"), "AdminApprovedPreAuthorized");
+    assert.equal(value(xml, "commaSeparatedPermissionSet"), "AR_Integration");
+    assert.equal(value(xml, "isClientCredentialsFlowEnabled"), "false");
+  });
+
+  test("no certificate or consumer key is committed", () => {
+    const xml = app("extlClntAppGlobalOauthSets/AR_Replay_App_glbl.ecaGlblOauth");
+    assert.equal(value(xml, "certificate"), "__CERTIFICATE__");
+    assert.doesNotMatch(xml, /consumerKey|consumerSecret>/);
+  });
+});
+
 describe("permission sets", () => {
   test("the folder holds exactly the expected permission sets", () => {
     const names = list("permissionsets/")
