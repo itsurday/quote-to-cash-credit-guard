@@ -113,6 +113,21 @@ private class SecurityModelTest {
     }
 
     @IsTest
+    static void integrationCannotRenameOrTransferACustomer() {
+        User integration = persona(PLATFORM_PROFILE, 'AR_Integration', 'AR_Integration_Access');
+        Account other = customer('C-109', UserInfo.getUserId());
+        share(other, 'AR_Integration_Access', 'Edit');
+
+        System.runAs(integration) {
+            assertRefused(new Account(Id = other.Id, Name = 'Renamed'), Change.UPDATE_RECORD);
+            assertRefused(
+                new Account(Id = other.Id, OwnerId = integration.Id),
+                Change.UPDATE_RECORD
+            );
+        }
+    }
+
+    @IsTest
     static void integrationWritesEventsAndInvoicesButCannotDeleteThem() {
         User integration = persona(PLATFORM_PROFILE, 'AR_Integration', 'AR_Integration_Access');
         Account other = customer('C-105', UserInfo.getUserId());

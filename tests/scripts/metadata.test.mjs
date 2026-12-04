@@ -212,6 +212,23 @@ describe("permission sets", () => {
     }
   });
 
+  // Object Edit on Account also opens standard fields that field security cannot close.
+  test("a validation rule stops the integration renaming or transferring accounts", () => {
+    const granted = blocks(permissionSet("AR_Integration"), "customPermissions").map((block) =>
+      value(block, "name")
+    );
+    assert.deepEqual(granted, ["AR_Fields_Only"]);
+    assert.ok(exists("customPermissions/AR_Fields_Only.customPermission-meta.xml"));
+    const rule = read(
+      "objects/Account/validationRules/AR_Integration_Edits_AR_Fields_Only.validationRule-meta.xml"
+    );
+    assert.equal(value(rule, "active"), "true");
+    const formula = value(rule, "errorConditionFormula");
+    for (const part of ["$Permission.AR_Fields_Only", "ISCHANGED(Name)", "ISCHANGED(OwnerId)"]) {
+      assert.ok(formula.includes(part), part);
+    }
+  });
+
   test("every optional custom field is readable by the admin permission set", () => {
     const readable = new Set(fieldGrants("AR_Admin").map((grant) => grant.field));
     for (const object of ["AR_Event__c", "Invoice__c", "Account", "Case"]) {
