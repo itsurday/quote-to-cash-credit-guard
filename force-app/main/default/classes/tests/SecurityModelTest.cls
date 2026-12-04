@@ -1,6 +1,7 @@
 /**
  * Who can see and change what (docs/security.md). Each persona holds only the permission set under
- * test, and reads or writes in user mode, so a missing or an extra grant fails a test.
+ * test, and reads or writes in user mode, so a missing or an extra grant fails a test. Fixtures
+ * say `as system`: at this API version Apex runs in user mode unless told otherwise.
  */
 @IsTest
 private class SecurityModelTest {
@@ -41,8 +42,8 @@ private class SecurityModelTest {
         };
 
         System.runAs(rep) {
-            for (Account change : changes) {
-                assertRefused(change, Change.UPDATE_RECORD);
+            for (Account edit : changes) {
+                assertRefused(edit, Change.UPDATE_RECORD);
             }
         }
     }
@@ -79,6 +80,7 @@ private class SecurityModelTest {
     static void integrationUpdatesCreditFieldsOfACustomerItDoesNotOwn() {
         User integration = persona(PLATFORM_PROFILE, 'AR_Integration', 'AR_Integration_Access');
         Account other = customer('C-103', UserInfo.getUserId());
+        share(other, 'AR_Integration_Access', 'Edit');
 
         System.runAs(integration) {
             update as user new Account(
@@ -91,7 +93,8 @@ private class SecurityModelTest {
 
         Assert.areEqual(
             'Hold',
-            [SELECT Credit_Status__c FROM Account WHERE Id = :other.Id].Credit_Status__c
+            [SELECT Credit_Status__c FROM Account WHERE Id = :other.Id WITH SYSTEM_MODE]
+            .Credit_Status__c
         );
     }
 
@@ -99,6 +102,7 @@ private class SecurityModelTest {
     static void integrationCannotChangeTheCustomerKey() {
         User integration = persona(PLATFORM_PROFILE, 'AR_Integration', 'AR_Integration_Access');
         Account other = customer('C-104', UserInfo.getUserId());
+        share(other, 'AR_Integration_Access', 'Edit');
 
         System.runAs(integration) {
             assertRefused(
@@ -112,6 +116,7 @@ private class SecurityModelTest {
     static void integrationWritesEventsAndInvoicesButCannotDeleteThem() {
         User integration = persona(PLATFORM_PROFILE, 'AR_Integration', 'AR_Integration_Access');
         Account other = customer('C-105', UserInfo.getUserId());
+        share(other, 'AR_Integration_Access', 'Edit');
 
         System.runAs(integration) {
             AR_Event__c received = event('evt-1');
@@ -132,17 +137,16 @@ private class SecurityModelTest {
     @IsTest
     static void collectionsAgentReadsCreditDataButChangesNothing() {
         assertReadOnly(
-            persona(SALESFORCE_PROFILE, 'Collections_Agent', 'Collections_Account_Access'),
+            SALESFORCE_PROFILE,
+            'Collections_Agent',
+            'Collections_Account_Access',
             'C-106'
         );
     }
 
     @IsTest
     static void financeApproverReadsCreditDataButChangesNothing() {
-        assertReadOnly(
-            persona(PLATFORM_PROFILE, 'Finance_Approver', 'Finance_Account_Access'),
-            'C-107'
-        );
+        assertReadOnly(PLATFORM_PROFILE, 'Finance_Approver', 'Finance_Account_Access', 'C-107');
     }
 
     @IsTest
@@ -182,10 +186,9 @@ private class SecurityModelTest {
 
     @IsTest
     static void duplicateExternalKeysAreRefusedByTheDatabase() {
-        grantAdminFields();
         Account first = customer('C-108', UserInfo.getUserId());
-        insert event('evt-dup');
-        insert invoiceFor(first.Id, 'INV-108');
+        insert as system event('evt-dup');
+        insert as system invoiceFor(first.Id, 'INV-108');
 
         assertDuplicate(new Account(Name = 'Synthetic Buyer 2', AR_Customer_Id__c = 'C-108'));
         assertDuplicate(event('evt-dup'));
@@ -202,11 +205,17 @@ private class SecurityModelTest {
         Assert.isTrue(policy.Max_Discount_Percent__c > 0 && policy.Max_Discount_Percent__c < 100);
     }
 
-    private static void assertReadOnly(User viewer, String customerId) {
-        grantAdminFields();
+    private static void assertReadOnly(
+        String profileName,
+        String permissionSet,
+        String groupName,
+        String customerId
+    ) {
+        User viewer = persona(profileName, permissionSet, groupName);
         Account other = customer(customerId, UserInfo.getUserId());
+        share(other, groupName, 'Read');
         Invoice__c invoice = invoiceFor(other.Id, 'INV-' + customerId);
-        insert invoice;
+        insert as system invoice;
 
         System.runAs(viewer) {
             Account account = [
@@ -235,10 +244,10 @@ private class SecurityModelTest {
         }
     }
 
-    private static void assertRefused(SObject record, Change change) {
+    private static void assertRefused(SObject record, Change kind) {
         Boolean refused = false;
         try {
-            if (change == Change.DELETE_RECORD) {
+            if (kind == Change.DELETE_RECORD) {
                 delete as user record;
             } else {
                 update as user record;
@@ -247,12 +256,15 @@ private class SecurityModelTest {
             refused = true;
         } catch (SecurityException expected) {
             refused = true;
+        } catch (TypeException expected) {
+            // Raised when the object permission itself is missing.
+            refused = expected.getMessage().contains('not allowed');
         }
-        Assert.isTrue(refused, 'The platform allowed ' + change + ' on ' + record);
+        Assert.isTrue(refused, 'The platform allowed ' + kind + ' on ' + record);
     }
 
     private static void assertDuplicate(SObject record) {
-        Database.SaveResult result = Database.insert(record, false);
+        Database.SaveResult result = Database.insert(record, false, AccessLevel.SYSTEM_MODE);
         Assert.isFalse(result.isSuccess(), 'A duplicate key was accepted: ' + record);
         Assert.areEqual(StatusCode.DUPLICATE_VALUE, result.getErrors()[0].getStatusCode());
     }
@@ -277,23 +289,32 @@ private class SecurityModelTest {
                 assign(person.Id, permissionSet);
             }
             if (groupName != null) {
-                Id groupId = [
-                    SELECT Id
-                    FROM Group
-                    WHERE DeveloperName = :groupName AND Type = 'Regular'
-                ]
-                .Id;
-                insert new GroupMember(GroupId = groupId, UserOrGroupId = person.Id);
+                insert new GroupMember(GroupId = groupId(groupName), UserOrGroupId = person.Id);
             }
         }
         return person;
     }
 
-    // Deployed custom fields reach no profile, so the running user needs the admin set for setup data.
-    private static void grantAdminFields() {
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            assign(UserInfo.getUserId(), 'AR_Admin');
-        }
+    // Criteria sharing rules run after commit, which a test never reaches. This grants what the rule
+    // grants; scripts/check-integration-access.mjs proves the rule itself on committed records.
+    private static void share(Account account, String groupName, String level) {
+        insert as system new AccountShare(
+            AccountId = account.Id,
+            UserOrGroupId = groupId(groupName),
+            AccountAccessLevel = level,
+            OpportunityAccessLevel = 'None',
+            CaseAccessLevel = 'None'
+        );
+    }
+
+    private static Id groupId(String developerName) {
+        return [
+            SELECT Id
+            FROM Group
+            WHERE DeveloperName = :developerName AND Type = 'Regular'
+            WITH SYSTEM_MODE
+        ]
+        .Id;
     }
 
     private static void assign(Id userId, String permissionSet) {
@@ -318,7 +339,7 @@ private class SecurityModelTest {
             AR_Customer_Id__c = customerId,
             Credit_Status__c = 'Watch'
         );
-        insert account;
+        insert as system account;
         return account;
     }
 

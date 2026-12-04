@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Tells the subscriber that a new AR event is stored and ready to apply (ADR 0007).</description>
+    <eventType>HighVolume</eventType>
+    <label>AR Signal</label>
+    <pluralLabel>AR Signals</pluralLabel>
+    <publishBehavior>PublishAfterCommit</publishBehavior>
+</CustomObject>

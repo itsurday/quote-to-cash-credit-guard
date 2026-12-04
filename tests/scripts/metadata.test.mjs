@@ -98,6 +98,14 @@ describe("sharing", () => {
     assert.equal(value(xml, "externalSharingModel"), "Private");
   });
 
+  // Salesforce requires both once accounts are private.
+  for (const object of ["Case", "Opportunity"]) {
+    test(`${object} records are private`, () => {
+      const xml = read(`objects/${object}/${object}.object-meta.xml`);
+      assert.equal(value(xml, "sharingModel"), "Private");
+    });
+  }
+
   test("account sharing rules cover only AR customers, and only integration may edit", () => {
     const rules = blocks(
       read("sharingRules/Account.sharingRules-meta.xml"),

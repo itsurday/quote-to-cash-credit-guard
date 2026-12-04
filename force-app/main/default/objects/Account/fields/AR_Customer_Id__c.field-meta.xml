@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AR_Customer_Id__c</fullName>
+    <description>Customer key in the accounts-receivable platform. Marks the account as an AR customer.</description>
+    <label>AR Customer ID</label>
+    <type>Text</type>
+    <length>40</length>
+    <externalId>true</externalId>
+    <unique>true</unique>
+    <caseSensitive>false</caseSensitive>
+</CustomField>

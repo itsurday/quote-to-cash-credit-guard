@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Last_Sequence__c</fullName>
+    <description>Sequence of the latest applied event. A lower or equal one is stale (ADR 0002).</description>
+    <defaultValue>0</defaultValue>
+    <label>Last Sequence</label>
+    <type>Number</type>
+    <precision>18</precision>
+    <scale>0</scale>
+</CustomField>

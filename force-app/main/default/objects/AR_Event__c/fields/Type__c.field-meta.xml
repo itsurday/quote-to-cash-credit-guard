@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Type__c</fullName>
+    <description>Event type as sent. Text, so that an invalid event can still be stored with a reason.</description>
+    <label>Type</label>
+    <type>Text</type>
+    <length>40</length>
+</CustomField>

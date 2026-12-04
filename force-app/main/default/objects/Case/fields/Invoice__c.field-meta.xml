@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Invoice__c</fullName>
+    <description>The past-due invoice a collections case is about.</description>
+    <label>Invoice</label>
+    <type>Lookup</type>
+    <referenceTo>Invoice__c</referenceTo>
+    <relationshipLabel>Collections Cases</relationshipLabel>
+    <relationshipName>Collections_Cases</relationshipName>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>
