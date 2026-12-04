@@ -93,8 +93,8 @@ jobs:
             echo "::error::Dev Hub secrets are not set. See docs/ci-setup.md."
             exit 1
           fi
+          # The CLI signs in to the new scratch org with this same key, so it stays until the last step.
           key_file="$RUNNER_TEMP/devhub.key"
-          trap 'rm -f "$key_file"' EXIT
           (umask 077 && printf '%s\n' "$SF_DEVHUB_JWT_KEY" > "$key_file")
           sf org login jwt \
             --client-id "$SF_DEVHUB_CONSUMER_KEY" \
@@ -121,3 +121,7 @@ jobs:
         run: |
           sf org delete scratch --target-org "$ORG_ALIAS" --no-prompt \
             || echo "::warning::Scratch org was not deleted. It expires within one day."
+
+      - name: Remove the JWT key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/devhub.key"

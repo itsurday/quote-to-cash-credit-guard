@@ -27,3 +27,13 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Changed:** those rules are switched off until a component exists, instead of adding suppressions
   to the scripts.
 - **Checked:** a deliberate SOQL injection still fails the scan (`pmd:ApexSOQLInjection`, severity 2).
+
+## 2026-12-03: Review of the AI-written scaffold
+
+- **Rejected:** the CI login step deleted the JWT key as soon as the Dev Hub login succeeded. It
+  looked safer, but the CLI signs in to a new scratch org with the same key. The key now stays until
+  the last step, which always removes it.
+- **Rejected:** `setup.sh` created a new org whenever a reachability query failed. A network fault
+  would have orphaned the live org. It now stops if the alias is already taken.
+- **Checked:** failing tests with a stand-in `sf` command first, then the fix. The CI key change is
+  from reading how the CLI authorises scratch orgs; the first GitHub run has to confirm it.
