@@ -15,7 +15,8 @@ sales before a quote goes out, and opens collections cases with service-level mi
 | GitHub Actions CI | Defined; manual only for now ([ADR 0009](docs/adr/0009-local-verification-until-public.md)) |
 | CPQ install spike | Done: **passed** |
 | Data model, credit policy, permission sets, integration user | Done ([security](docs/security.md)) |
-| REST intake, event subscriber | Not built yet |
+| REST intake: validation, idempotency, per-event answers, signal publish | Done ([contract](docs/api/ar-events.schema.json)) |
+| Event subscriber | Not built yet |
 | Quote approval gate, collections cases and routing | Not built yet |
 | Replay CLI, synthetic data, demo | Not built yet |
 
@@ -36,13 +37,13 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 
 | Requirement | Where | State |
 |---|---|---|
-| Apex: bulk-safe, async | Intake service, event subscriber | Planned |
-| SOQL/SOSL | Selector classes in user mode | Planned |
+| Apex: bulk-safe, async | [Intake service](force-app/main/default/classes/ArEventIntakeService.cls): 200 events cost one query, one insert, one publish. Event subscriber next | Intake built |
+| SOQL/SOSL | [Selector classes](force-app/main/default/classes/selectors/) in user mode | Started |
 | Flows | Collections case create and close | Planned |
 | Security and sharing model | [Who can see what](docs/security.md): private sharing, permission sets, sharing rules, `runAs` tests, live access check | Built |
 | Sales Cloud | Quote approval process and validation rule | Planned |
 | Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
-| REST and event-driven integration | REST contract, platform event, replay CLI | Planned |
+| REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish; subscriber and replay CLI next | Intake built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Started |
@@ -66,6 +67,32 @@ integration user, and deploys the OAuth app it signs in with. The key pair is ge
 The org is built from source. If it was last deployed from another copy of the repository, or changed
 in Setup, the deploy stops with a conflict. Retrieve the changes you want to keep, or overwrite them
 with `sf project deploy start --source-dir force-app --ignore-conflicts`, then run the script again.
+
+## Send events
+
+`POST /services/apexrest/ar/v1/events`, signed in as the integration user, with 1 to 200 events:
+
+```json
+{
+  "events": [
+    {
+      "eventId": "evt-0001",
+      "type": "INVOICE_ISSUED",
+      "customerId": "C-100",
+      "invoiceNumber": "INV-1001",
+      "sequence": 1,
+      "openBalance": 1200.5,
+      "amount": 1200.5,
+      "dueDate": "2026-12-31"
+    }
+  ]
+}
+```
+
+The answer lists every event as `ACCEPTED`, `DUPLICATE` or `REJECTED` with a reason:
+`{"results":[{"index":0,"eventId":"evt-0001","status":"ACCEPTED"}]}`. Rules:
+[JSON schema](docs/api/ar-events.schema.json); other answers:
+[architecture](docs/ARCHITECTURE.md#intake-answers). Nothing applies the events to invoices yet.
 
 ## How to test
 

@@ -72,3 +72,20 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   The unit test failed, but the command chain piped the test output and committed anyway.
 - **Changed:** fixed in a follow-up commit, and checks before a commit now depend on the exit status
   of the test command itself, not of a pipe.
+
+## 2026-12-04: REST intake (Claude Code)
+
+- **Asked:** the inbound endpoint as the approved spec describes it, storing events with
+  `Database.upsert` on the unique key and `isCreated()` to spot duplicates.
+- **Rejected:** that upsert, although the spec and the earlier AI-written ADR 0002 both name it. A
+  probe in the scratch org showed a duplicate **overwriting** the stored event, from `APPLIED` back to
+  `ACCEPTED`. Intake inserts with partial success instead (ADR 0012), and a test holds a stored
+  event unchanged across a resend.
+- **Rejected:** storing a rejected event under its own `eventId`. The corrected resend would then be
+  answered `DUPLICATE` and lost.
+- **Added:** rollback and HTTP 503 when a write or a publish fails, because a stored row without a
+  signal would never be applied.
+- **Wrong:** two names that differ only by case from another (`accepted` and `ACCEPTED`, `pattern`
+  and `Pattern`) did not compile, and one test passed a null assert message.
+- **Checked:** tests written first against compiling stubs (24 of 26 new Apex tests failed), then run
+  in the scratch org, and one event posted twice to the real endpoint as the integration user.

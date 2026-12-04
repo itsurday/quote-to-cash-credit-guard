@@ -1,7 +1,8 @@
 # Architecture
 
 This document describes the design from the approved spec. Built so far: the data model, the credit
-policy, the security model and the integration user. The other components are built by later tickets.
+policy, the security model, the integration user and the REST intake. The other components are built by
+later tickets.
 
 ## Problem
 
@@ -18,7 +19,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
         | HTTPS, OAuth 2.0 JWT bearer (integration user, AR_Integration permission set)
         v
  POST /services/apexrest/ar/v1/events      ArEventResource -> ArEventIntakeService
-        |  validate -> upsert AR_Event__c on Event_Key__c (unique external ID)   [idempotency 1]
+        |  validate -> insert AR_Event__c, unique Event_Key__c (ADR 0012)        [idempotency 1]
         |  new rows only -> publish AR_Signal__e (publish after commit)
         |  response per event: ACCEPTED | DUPLICATE | REJECTED(reason)
         v
@@ -43,6 +44,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 | `AR_Signal__e` | Platform event | Separates intake from processing |
 | `InvoiceLedgerService` | Apex | Apply events to invoices in order, under a row lock |
 | `CreditPolicyService` | Apex | Derive credit status from `Credit_Policy__mdt` |
+| `ArEventValidator` | Apex | The event rules of `docs/api/ar-events.schema.json` |
 | `selectors/` | Apex | All SOQL, in user mode |
 | Approval process, validation rule | Configuration | Quote gate for accounts on Watch or Hold, and for large discounts |
 | Flows, entitlement process, assignment rule, Omni-Channel | Configuration | Collections case lifecycle, SLA and routing |
@@ -74,9 +76,21 @@ Who can see and change each of these: [security.md](security.md).
 
 | Point | Direction | Contract |
 |---|---|---|
-| `POST /services/apexrest/ar/v1/events` | AR to Salesforce | Versioned URL, up to 200 events per call, partial success, JSON schema in `docs/api/` |
+| `POST /services/apexrest/ar/v1/events` | AR to Salesforce | Versioned URL, up to 200 events per call, partial success, [JSON schema](api/ar-events.schema.json) |
 | `AR_Signal__e` | Inside Salesforce | High-volume platform event, published after commit, delivered at least once |
 | OAuth 2.0 JWT bearer | AR to Salesforce | External Client App, dedicated API-only integration user, least-privilege permission set |
+
+### Intake answers
+
+| Answer | Meaning | What the sender does |
+|---|---|---|
+| 200, `ACCEPTED` | Stored, and a signal is queued | Nothing |
+| 200, `DUPLICATE` | This `eventId` is already stored; nothing changed | Nothing |
+| 200, `REJECTED` `INVALID_PAYLOAD` or `UNKNOWN_CUSTOMER` | Recorded with the reason, not processed. The `eventId` stays free | Fix the data and send again |
+| 400, 404 | The body is not a batch of 1 to 200 events, or the path is wrong. Nothing stored | Fix the request |
+| 503 | The batch could not be stored or signalled. Nothing stored | Send the same batch again |
+
+One request costs one query, one insert and one publish, whatever its size.
 
 The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, and the invoice's
 **absolute** open balance after the event. The design depends on this (ADR 0002).
@@ -85,7 +99,7 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 
 | Attribute | Scenario | How the design meets it |
 |---|---|---|
-| Correct under retries | The same batch sent 3 times leaves balances unchanged | Upsert on a unique external ID; only new rows publish; the ledger also checks the sequence |
+| Correct under retries | The same batch sent 3 times leaves balances unchanged | Insert under a unique external ID; only new rows publish; the ledger also checks the sequence |
 | Ordering | `PAYMENT_APPLIED` (sequence 3) arrives before `INVOICE_PAST_DUE` (sequence 2): the invoice ends Paid | Per-invoice `Last_Sequence__c` guard under `FOR UPDATE`; stale events are kept and marked |
 | Throughput and limits | 2,000 events in 10 calls of 200, no limit exceptions | Bulk services (one query and one DML per collection), high-volume platform event |
 | Failure visibility | An unknown customer or a failed event is never silent | `REJECTED` and `FAILED` rows with a reason; an "AR Integration Health" list view and report |
@@ -98,7 +112,7 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | Decision | Options | Chosen | Cost |
 |---|---|---|---|
 | Intake | Process in the REST call / store and publish an event / Bulk API upsert | Store and publish | One more hop; results are eventually consistent (seconds) |
-| Idempotency | SOQL "exists?" check / unique external ID upsert | Unique external ID | Needs a key from the sender. A SOQL check lets two parallel requests both pass |
+| Idempotency | SOQL "exists?" check / upsert / insert on a unique external ID | Insert; an upsert overwrites the stored event | Needs a key from the sender. A SOQL check lets two parallel requests both pass |
 | Case creation | Apex / record-triggered Flow | Flow | Flow logic needs its own tests and naming rules |
 | Credit thresholds | Constants / custom setting / custom metadata | Custom metadata | Changes go through deployment |
 | CPQ | Own pricing engine / standard Quote only / real package | Real package; never an imitation | Week 1 shows approval logic on the standard Quote only (ADR 0003) |
@@ -119,3 +133,4 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | [0009](adr/0009-local-verification-until-public.md) | Verify locally until the repository is public |
 | [0010](adr/0010-external-client-app.md) | Sign in through an External Client App |
 | [0011](adr/0011-record-access.md) | Record access through sharing rules and public groups |
+| [0012](adr/0012-intake-insert-and-all-or-nothing.md) | Intake inserts instead of upserting, and keeps a batch whole |

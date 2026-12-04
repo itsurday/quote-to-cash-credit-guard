@@ -1,6 +1,6 @@
 # Security and sharing
 
-Status: data model and access are built. Apex entry points, the event subscriber, quote approval and
+Status: data model, access and the REST intake are built. The event subscriber, quote approval and
 collections routing are not built yet; their access is added with them.
 
 ## Org-wide defaults
@@ -65,6 +65,22 @@ fields: no profile is granted access to them.
 fields `Name` and `OwnerId` writable, and field-level security cannot close them. The custom
 permission `AR_Fields_Only` and the validation rule `AR_Integration_Edits_AR_Fields_Only` do.
 
+## The REST entry point
+
+Only `AR_Integration` grants the Apex class `ArEventResource`. A system administrator can also call it.
+
+| Class | Sharing keyword | Why |
+|---|---|---|
+| `ArEventResource` | `with sharing` (`global`, as Apex REST requires) | The request runs with the signed-in user's record access |
+| `ArEventIntakeService` | `with sharing` | Events are accepted only for customers the caller can see; any other is `UNKNOWN_CUSTOMER` |
+| `ArEventValidator` | `inherited sharing` | Reads no records |
+| `AccountSelector` | `inherited sharing` | The caller decides sharing; the query is `WITH USER_MODE` |
+
+Nothing here runs in system mode: the query and the insert are in user mode, and the publish needs
+Create on `AR_Signal__e`. The input is untrusted: every property is type and pattern checked, unknown
+properties are refused, a batch holds at most 200 events, and an error answer carries no internal
+message.
+
 ## Secrets
 
 The first run of `setup.sh` creates a key pair in `.secrets/` (ignored by Git). The private key never
@@ -78,7 +94,7 @@ prints neither the key nor an access token.
 |---|---|---|
 | Static metadata checks | `npm test` | Permission sets, sharing settings and the OAuth policy as committed |
 | Persona tests | `bash scripts/run-apex-tests.sh` | `System.runAs` as each persona in user mode: what is allowed and what is refused |
-| Live access check | `node scripts/check-integration-access.mjs` | The real integration user: JWT sign-in, sharing rule on a committed record, refusals |
+| Live access check | `node scripts/check-integration-access.mjs` | The real integration user: JWT sign-in, sharing rule on a committed record, refusals, and one event posted twice to the endpoint |
 
 Criteria sharing rules run after a commit, so Apex tests cannot exercise them. The persona tests share
 their records with the group by hand; the live check proves the integration rule itself. The
@@ -86,6 +102,9 @@ collections and finance rules have the same shape but no live check yet.
 
 ## Open items and accepted risks
 
+- Stored payloads, rejected ones included, are kept as received and have no retention rule. A sender
+  that keeps sending different bad payloads adds rows; the app sets no rate limit of its own beyond
+  the org's API limits.
 - No permission set or sharing rule yet decides which **cases** a collections agent sees. Cases are
   private; the collections queue arrives with the Service Cloud work.
 - The integration user owns the events it creates and may edit them, including their status. There is
