@@ -1,0 +1,36 @@
+# Coding standards
+
+Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision gets a new ADR.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Node tests | `npm test` |
+| Lint and format check | `npm run lint && npm run format:check` |
+| Format | `npm run format` |
+| Scratch org: create or reuse, deploy | `bash scripts/setup.sh` |
+| Apex tests and coverage gate | `bash scripts/run-apex-tests.sh` |
+| Code Analyzer | `sf code-analyzer run --workspace . --target force-app --target scripts --target tests --config-file code-analyzer.yml --severity-threshold 2` |
+
+## Rules
+
+- **Configure first** (ADR 0001). Before writing Apex, check that a Flow, approval process or other
+  standard feature cannot do it safely.
+- **Test first.** Write the failing test, then the code.
+- **One trigger per object**; it only calls its handler. No business rules in entry points.
+- **All SOQL in selectors**, with bind variables and `WITH USER_MODE`. No string-built queries.
+- **State the sharing keyword** on every class and explain it in the class comment. Any system-mode
+  access needs a written reason.
+- **Bulk-safe**: no SOQL or DML in a loop.
+- **No silent failures**: a rejected or failed event is stored with a reason.
+- **Critical classes** go into `config/critical-classes.json` in the same change that adds them.
+- Tests assert behaviour, and use `System.runAs` for persona checks. No `SeeAllData`.
+- Apex: PascalCase classes, `ClassNameTest` for tests, ApexDoc on public classes and methods.
+- Synthetic data only. No company names, logos or look-alike UI. No paid add-ons, real or mocked.
+- Never commit keys, tokens, auth files or `.sf/`.
+
+## AI-assisted work
+
+Add an entry to `docs/ai-log.md` when you accept, change or reject something significant that an AI
+tool produced. Say how you checked it.

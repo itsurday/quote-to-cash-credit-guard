@@ -1,0 +1,120 @@
+# Quote-to-Cash Credit Guard
+
+> Personal portfolio project; not affiliated with any company; the domain is generic. All data is
+> synthetic.
+
+A Salesforce app that takes in events from an accounts-receivable (AR) platform safely: no duplicate
+effects, no damage from out-of-order messages. It puts each customer's credit status in front of
+sales before a quote goes out, and opens collections cases with service-level milestones.
+
+## Status
+
+| Part | State |
+|---|---|
+| Design, repository scaffold, CI definition, coverage gate | Done |
+| CPQ install spike | Done: **passed** |
+| Data model, REST intake, event subscriber | Not built yet |
+| Quote approval gate, collections cases and routing | Not built yet |
+| Replay CLI, synthetic data, demo | Not built yet |
+
+## Problem
+
+A company sells advertising and software to business customers. Sales lives in the CRM; invoices,
+payments and credit limits live in a finance platform. Without a connection, a rep can quote a
+customer that is 60 days past due. With a naive connection, a retried message counts a payment twice
+and a late message moves a paid invoice back to past due.
+
+## Solution
+
+An idempotent Apex REST endpoint stores AR events and publishes a platform event. A subscriber
+applies them in order per invoice and recalculates credit status. Approvals, SLAs, routing and case
+creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## How it maps to the job requirements
+
+| Requirement | Where | State |
+|---|---|---|
+| Apex: bulk-safe, async | Intake service, event subscriber | Planned |
+| SOQL/SOSL | Selector classes in user mode | Planned |
+| Flows | Collections case create and close | Planned |
+| Security and sharing model | Private sharing, permission sets, `runAs` tests | Planned |
+| Sales Cloud | Quote approval process and validation rule | Planned |
+| Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
+| REST and event-driven integration | REST contract, platform event, replay CLI | Planned |
+| Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; first GitHub run pending |
+| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
+| AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Started |
+| LWC | Credit panel | Week 2 |
+
+## How to run
+
+Needs: Salesforce CLI, Node 22 or later, Bash (Git Bash on Windows), and a Dev Hub authorised as
+`dev-hub`.
+
+```bash
+npm ci
+bash scripts/setup.sh      # creates or reuses one scratch org, deploys, assigns permissions, loads data
+sf org open --target-org quote-to-cash-credit-guard
+```
+
+At this stage there is no metadata, permission set or data yet, so the script creates the org and
+reports each empty step.
+
+## How to test
+
+```bash
+npm test                        # Node tests
+npm run lint && npm run format:check
+bash scripts/run-apex-tests.sh  # Apex tests and the 90% gate on config/critical-classes.json
+sf code-analyzer run --workspace . --target force-app --target scripts --target tests \
+  --config-file code-analyzer.yml --severity-threshold 2
+```
+
+Code Analyzer needs the `code-analyzer` CLI plugin, Java 11 or later and Python 3.
+
+## CI
+
+Every pull request runs lint, Prettier, Node tests and Salesforce Code Analyzer (fails on severity 1
+or 2). Pull requests to `main` also create a scratch org with a JWT login, deploy, run Apex tests,
+apply the coverage gate and delete the org. Setup of the secrets: [docs/ci-setup.md](docs/ci-setup.md).
+
+### How this maps to DevOps Center or Copado
+
+| Here | DevOps Center / Copado idea |
+|---|---|
+| Branch and pull request | Work item with a change branch |
+| Static checks on every pull request | Quality gate before promotion |
+| Fresh scratch org, deploy, tests | Validation deployment |
+| Per-class coverage gate | Test coverage gate |
+| Merge to `main` | Promotion to the next stage |
+
+This project has no sandbox or production stage, so it does not show multi-stage promotion.
+
+## Scratch org definition
+
+[`config/project-scratch-def.json`](config/project-scratch-def.json): edition `Developer`, feature
+`Entitlements`; settings `quoteSettings.enableQuote`, `omniChannelSettings.enableOmniChannel`,
+`entitlementSettings.enableEntitlements` and `lightningExperienceSettings.enableS1DesktopEnabled`.
+
+Sources, looked up on 2026-12-03:
+
+- [Scratch Org Features](https://developer.salesforce.com/docs/platform/sfdx-dev/guide/sfdx-dev-scratch-orgs-def-file-config-values.html)
+  (`Entitlements`)
+- [Scratch Org Settings](https://developer.salesforce.com/docs/platform/sfdx-dev/guide/sfdx-dev-scratch-orgs-settings.html)
+  and [QuoteSettings](https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_quotessettings.htm)
+  (`enableQuote`, `enableOmniChannel`)
+
+Those pages were checked through search results, not opened in full. No search result confirmed
+`entitlementSettings.enableEntitlements`, so the real check is the org: scratch org creation applied
+all settings without error on 2026-12-03, and `Quote`, `Entitlement`, `SlaProcess` and
+`ServiceChannel` could be queried.
+
+## CPQ status
+
+The real Salesforce CPQ package (262.4) installed in a scratch org from this Dev Hub. Price
+calculation has not been tested. No CPQ configuration exists yet, and there is no imitation pricing
+engine. Evidence and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
+
+## Decisions
+
+[Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/)
