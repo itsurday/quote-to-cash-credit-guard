@@ -45,3 +45,6 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   passed, but the first real run failed: the setting reached `npm test` and changed the `setup.sh`
   tests. The setting now goes to the setup step only, and those tests set every input themselves.
 - **Checked:** a failing test for the leak, then real runs against the scratch org.
+- **Also wrong:** the first test for that leak had lost the backslashes in its regular expression and
+  could never pass, so its "red" step proved nothing. The corrected test was run against the leaky
+  script (fails) and the fixed one (passes).
