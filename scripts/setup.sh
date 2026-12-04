@@ -27,6 +27,26 @@ org_answers() {
   sf data query --target-org "$ORG_ALIAS" --query "SELECT Id FROM Organization" >/dev/null 2>&1
 }
 
+alias_is_taken() {
+  sf alias list --json | node -e '
+    const input = require("node:fs").readFileSync(0, "utf8");
+    const taken = JSON.parse(input).result.some((entry) => entry.alias === process.argv[1]);
+    process.exit(taken ? 0 : 1);
+  ' "$ORG_ALIAS"
+}
+
+# A known alias that does not answer may be a network fault. Creating a new org then would take
+# the alias away from a live one, so a person decides.
+stop_on_silent_org() {
+  cat >&2 <<EOF
+Org '$ORG_ALIAS' is known but does not answer. Not creating another one.
+Check your connection and run again. If the org expired or is broken, remove it first:
+  sf org delete scratch --target-org $ORG_ALIAS --no-prompt
+  sf alias unset $ORG_ALIAS
+EOF
+  exit 1
+}
+
 check_dev_hub_limits() {
   sf org list limits --target-org "$DEV_HUB" --json | node -e '
     const input = require("node:fs").readFileSync(0, "utf8");
@@ -94,6 +114,8 @@ load_data() {
 
 if org_answers; then
   step "Reusing scratch org '$ORG_ALIAS'"
+elif alias_is_taken; then
+  stop_on_silent_org
 else
   create_org
 fi
