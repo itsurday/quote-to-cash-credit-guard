@@ -12,6 +12,7 @@ const source = fileURLToPath(new URL("../../scripts/verify-local.sh", import.met
 const FAKE_NPM = `#!/usr/bin/env bash
 [[ "$*" == *"$FAKE_FAILING"* ]] && { echo "npm broke"; exit 1; }
 echo "ok"
+echo "No Apex tests yet. npm sees ALLOW_CREATE=[$ALLOW_CREATE]"
 `;
 const FAKE_SF = `#!/usr/bin/env bash
 echo "Found 0 violations."
@@ -72,5 +73,9 @@ describe("scripts/verify-local.sh", () => {
 
   test("does not let setup create an org unless asked", () => {
     assert.match(runVerify({ failing: "setup" }).stdout, /ALLOW_CREATE=false/);
+  });
+
+  test("keeps its org setting away from the other checks", () => {
+    assert.match(runVerify().stdout, /npm sees ALLOW_CREATE=[]/);
   });
 });

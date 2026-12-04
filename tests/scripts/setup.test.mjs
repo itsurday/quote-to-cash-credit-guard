@@ -19,7 +19,7 @@ case "$1 $2" in
 esac
 `;
 
-function runSetup({ answers = false, aliases = [], remaining = 10, allowCreate } = {}) {
+function runSetup({ answers = false, aliases = [], remaining = 10, allowCreate = true } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "setup-test-"));
   const log = join(directory, "calls.log");
   writeCommand(join(directory, "sf"), FAKE_SF);
@@ -28,7 +28,10 @@ function runSetup({ answers = false, aliases = [], remaining = 10, allowCreate }
     commandDirectory: directory,
     env: {
       ORG_ALIAS: "test-alias",
-      ...(allowCreate === undefined ? {} : { ALLOW_CREATE: String(allowCreate) }),
+      // Set every input, so the caller's environment cannot change a result.
+      ALLOW_CREATE: String(allowCreate),
+      DEV_HUB: "test-hub",
+      SET_DEFAULT: "true",
       FAKE_SF_LOG: log,
       FAKE_ORG_ANSWERS: String(answers),
       FAKE_ALIASES: JSON.stringify(aliases),
