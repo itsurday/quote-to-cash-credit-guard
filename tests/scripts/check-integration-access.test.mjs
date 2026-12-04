@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { findAccessProblems } from "../../scripts/check-integration-access.mjs";
+import { adminCommand, findAccessProblems } from "../../scripts/check-integration-access.mjs";
 
 const CREDIT = ["Credit_Hold__c", "Credit_Status__c", "Past_Due_Amount__c"];
 const field = (name, updateable) => ({ name, updateable, custom: true });
@@ -14,6 +14,19 @@ const asDesigned = () => ({
 });
 
 describe("scripts/check-integration-access.mjs", () => {
+  test("builds an admin command for a plain org alias", () => {
+    assert.equal(
+      adminCommand("org list", "my-org.1"),
+      'sf org list --target-org "my-org.1" --json'
+    );
+  });
+
+  test("refuses an org alias that a shell would interpret", () => {
+    for (const alias of ['x" && echo hi', "a b", "$(id)", ""]) {
+      assert.throws(() => adminCommand("org list", alias), /org alias/);
+    }
+  });
+
   test("accepts the designed access", () => {
     assert.deepEqual(findAccessProblems(asDesigned()), []);
   });
