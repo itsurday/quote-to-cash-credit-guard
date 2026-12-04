@@ -1,0 +1,200 @@
+// Static checks on the committed metadata. They need no org, so they run on every change.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const root = new URL("../../force-app/main/default/", import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), "utf8");
+const exists = (path) => existsSync(new URL(path, root));
+const list = (path) => readdirSync(fileURLToPath(new URL(path, root)));
+
+// The metadata is flat XML, so a tag reader is enough and adds no dependency.
+const blocks = (xml, tag) =>
+  [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"))].map((match) => match[1]);
+const value = (xml, tag) => blocks(xml, tag)[0]?.trim();
+
+const field = (object, name) => read(`objects/${object}/fields/${name}.field-meta.xml`);
+
+const PERMISSION_SETS = [
+  "AR_Admin",
+  "AR_Integration",
+  "Collections_Agent",
+  "Finance_Approver",
+  "Sales_Rep_Credit_Read"
+];
+const CREDIT_FIELDS = [
+  "Account.Credit_Hold__c",
+  "Account.Credit_Status__c",
+  "Account.Past_Due_Amount__c"
+];
+
+const permissionSet = (name) => read(`permissionsets/${name}.permissionset-meta.xml`);
+const fieldGrants = (name) =>
+  blocks(permissionSet(name), "fieldPermissions").map((block) => ({
+    field: value(block, "field"),
+    readable: value(block, "readable") === "true",
+    editable: value(block, "editable") === "true"
+  }));
+const objectGrants = (name) =>
+  Object.fromEntries(
+    blocks(permissionSet(name), "objectPermissions").map((block) => [
+      value(block, "object"),
+      {
+        create: value(block, "allowCreate") === "true",
+        read: value(block, "allowRead") === "true",
+        edit: value(block, "allowEdit") === "true",
+        delete: value(block, "allowDelete") === "true"
+      }
+    ])
+  );
+const editable = (name) => fieldGrants(name).filter((grant) => grant.editable);
+
+describe("data model", () => {
+  for (const [object, name] of [
+    ["AR_Event__c", "Event_Key__c"],
+    ["Invoice__c", "Invoice_Number__c"],
+    ["Account", "AR_Customer_Id__c"]
+  ]) {
+    test(`${object}.${name} is a unique external ID`, () => {
+      const xml = field(object, name);
+      assert.equal(value(xml, "unique"), "true");
+      assert.equal(value(xml, "externalId"), "true");
+    });
+  }
+
+  test("event status holds exactly the five states of the design", () => {
+    const names = blocks(field("AR_Event__c", "Status__c"), "value").map((block) =>
+      value(block, "fullName")
+    );
+    assert.deepEqual(names, ["ACCEPTED", "APPLIED", "STALE", "REJECTED", "FAILED"]);
+  });
+
+  test("the signal is a high-volume event published after commit", () => {
+    const xml = read("objects/AR_Signal__e/AR_Signal__e.object-meta.xml");
+    assert.equal(value(xml, "eventType"), "HighVolume");
+    assert.equal(value(xml, "publishBehavior"), "PublishAfterCommit");
+  });
+
+  test("a case can point at an invoice", () => {
+    assert.equal(value(field("Case", "Invoice__c"), "referenceTo"), "Invoice__c");
+  });
+
+  test("the default credit policy sets all three limits", () => {
+    const xml = read("customMetadata/Credit_Policy.Default.md-meta.xml");
+    const names = blocks(xml, "values").map((block) => value(block, "field"));
+    assert.deepEqual(names.sort(), [
+      "Hold_Past_Due_Amount__c",
+      "Max_Discount_Percent__c",
+      "Watch_Past_Due_Amount__c"
+    ]);
+  });
+});
+
+describe("sharing", () => {
+  test("accounts are private", () => {
+    const xml = read("objects/Account/Account.object-meta.xml");
+    assert.equal(value(xml, "sharingModel"), "Private");
+    assert.equal(value(xml, "externalSharingModel"), "Private");
+  });
+
+  test("account sharing rules cover only AR customers, and only integration may edit", () => {
+    const rules = blocks(
+      read("sharingRules/Account.sharingRules-meta.xml"),
+      "sharingCriteriaRules"
+    );
+    const levels = Object.fromEntries(
+      rules.map((rule) => [value(rule, "group"), value(rule, "accessLevel")])
+    );
+    assert.deepEqual(levels, {
+      AR_Integration_Access: "Edit",
+      Collections_Account_Access: "Read",
+      Finance_Account_Access: "Read"
+    });
+    for (const rule of rules) {
+      assert.equal(value(rule, "field"), "AR_Customer_Id__c");
+      assert.equal(value(rule, "operation"), "notEqual");
+    }
+  });
+
+  test("groups named by the sharing rules exist", () => {
+    for (const group of [
+      "AR_Integration_Access",
+      "Collections_Account_Access",
+      "Finance_Account_Access"
+    ]) {
+      assert.ok(exists(`groups/${group}.group-meta.xml`), group);
+    }
+  });
+});
+
+describe("permission sets", () => {
+  test("the folder holds exactly the expected permission sets", () => {
+    const names = list("permissionsets/")
+      .map((file) => file.replace(".permissionset-meta.xml", ""))
+      .sort();
+    assert.deepEqual(names, PERMISSION_SETS);
+  });
+
+  for (const name of PERMISSION_SETS) {
+    test(`${name} grants no View All or Modify All of any kind`, () => {
+      const xml = permissionSet(name);
+      assert.doesNotMatch(
+        xml,
+        /<(viewAllRecords|modifyAllRecords|viewAllFields)>\s*true\s*</,
+        "object-wide access"
+      );
+      assert.doesNotMatch(xml, /<name>\s*(ViewAll|ModifyAll)\w*\s*</, "system-wide access");
+    });
+  }
+
+  test("a sales rep can read the credit fields and edit nothing", () => {
+    const grants = fieldGrants("Sales_Rep_Credit_Read");
+    for (const name of CREDIT_FIELDS) {
+      assert.ok(grants.find((grant) => grant.field === name)?.readable, `${name} readable`);
+    }
+    for (const grant of Object.values(objectGrants("Sales_Rep_Credit_Read"))) {
+      assert.deepEqual(grant, { create: false, read: true, edit: false, delete: false });
+    }
+  });
+
+  for (const name of ["Collections_Agent", "Finance_Approver", "Sales_Rep_Credit_Read"]) {
+    test(`${name} cannot edit any credit or AR field`, () => {
+      assert.deepEqual(editable(name), []);
+    });
+  }
+
+  test("the integration can create events, delete nothing and edit only AR fields", () => {
+    const objects = objectGrants("AR_Integration");
+    assert.deepEqual(Object.keys(objects).sort(), [
+      "AR_Event__c",
+      "AR_Signal__e",
+      "Account",
+      "Invoice__c"
+    ]);
+    assert.equal(objects.AR_Event__c.create, true);
+    assert.equal(objects.Account.create, false);
+    for (const grant of Object.values(objects)) assert.equal(grant.delete, false);
+
+    const accountFields = editable("AR_Integration")
+      .map((grant) => grant.field)
+      .filter((name) => name.startsWith("Account."))
+      .sort();
+    assert.deepEqual(accountFields, CREDIT_FIELDS);
+    for (const grant of fieldGrants("AR_Integration")) {
+      assert.match(grant.field, /^(AR_Event__c|Invoice__c|Account)\.\w+__c$/);
+    }
+  });
+
+  test("every optional custom field is readable by the admin permission set", () => {
+    const readable = new Set(fieldGrants("AR_Admin").map((grant) => grant.field));
+    for (const object of ["AR_Event__c", "Invoice__c", "Account", "Case"]) {
+      for (const file of list(`objects/${object}/fields/`)) {
+        const name = file.replace(".field-meta.xml", "");
+        // Required fields take no field permission; Salesforce rejects the deploy.
+        if (value(field(object, name), "required") === "true") continue;
+        assert.ok(readable.has(`${object}.${name}`), `${object}.${name}`);
+      }
+    }
+  });
+});
