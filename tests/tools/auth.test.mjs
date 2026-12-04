@@ -42,6 +42,18 @@ describe("tools/replay/auth.mjs", () => {
     assert.deepEqual(token, { accessToken: "t", instanceUrl: "https://y.example.com" });
   });
 
+  test("explains an answer that is not JSON, as a deleted org gives", async () => {
+    const html = async () => ({
+      ok: false,
+      status: 404,
+      json: async () => JSON.parse("<!DOCTYPE html>")
+    });
+    await assert.rejects(
+      requestToken({ connection, privateKey, fetch: html }),
+      /Login failed (404).*x.example.com.*setup.sh/
+    );
+  });
+
   test("reports why a login failed without echoing the assertion", async () => {
     const failing = respond(false, { error: "invalid_grant", error_description: "not approved" });
     await assert.rejects(requestToken({ connection, privateKey, fetch: failing }), (error) => {
