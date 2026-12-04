@@ -8,6 +8,7 @@
 #   DEV_HUB        Dev Hub alias              (default: dev-hub)
 #   DURATION_DAYS  life of a new scratch org  (default: 7)
 #   SET_DEFAULT    make it the default org    (default: true)
+#   ALLOW_CREATE   false: only reuse an org   (default: true)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -16,6 +17,7 @@ ORG_ALIAS="${ORG_ALIAS:-quote-to-cash-credit-guard}"
 DEV_HUB="${DEV_HUB:-dev-hub}"
 DURATION_DAYS="${DURATION_DAYS:-7}"
 SET_DEFAULT="${SET_DEFAULT:-true}"
+ALLOW_CREATE="${ALLOW_CREATE:-true}"
 MIN_REMAINING=3
 
 # Later tickets add their permission sets here.
@@ -65,6 +67,11 @@ check_dev_hub_limits() {
 }
 
 create_org() {
+  if [[ "$ALLOW_CREATE" != "true" ]]; then
+    echo "Org '$ORG_ALIAS' not found, and ALLOW_CREATE=$ALLOW_CREATE. Not creating one." >&2
+    exit 1
+  fi
+
   step "Checking Dev Hub limits"
   check_dev_hub_limits
 
