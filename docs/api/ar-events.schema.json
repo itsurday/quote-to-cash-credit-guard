@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ar-events.schema.json",
+  "title": "AR event batch",
+  "description": "Body of POST /services/apexrest/ar/v1/events. A body that breaks the batch rules is refused as a whole (HTTP 400). An item that breaks the event rules is answered REJECTED INVALID_PAYLOAD and the rest of the batch is processed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["events"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/event" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,39}$"
+    },
+    "money": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99,
+      "multipleOf": 0.01
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eventId", "type", "customerId", "invoiceNumber", "sequence", "openBalance"],
+      "properties": {
+        "eventId": {
+          "description": "Unique per event, and the same on every retry of that event. Case-sensitive. A later event that reuses it is answered DUPLICATE, whatever it contains.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$"
+        },
+        "type": {
+          "enum": [
+            "INVOICE_ISSUED",
+            "PAYMENT_APPLIED",
+            "INVOICE_PAST_DUE",
+            "CREDIT_HOLD_SET",
+            "CREDIT_HOLD_RELEASED"
+          ]
+        },
+        "customerId": {
+          "description": "Account.AR_Customer_Id__c. Not case-sensitive.",
+          "$ref": "#/$defs/identifier"
+        },
+        "invoiceNumber": { "$ref": "#/$defs/identifier" },
+        "sequence": {
+          "description": "Rises with every change to one invoice. An event with a lower sequence than the one already applied is stale.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "openBalance": {
+          "description": "The invoice's absolute open balance after this event. Never a delta.",
+          "$ref": "#/$defs/money"
+        },
+        "amount": { "description": "Invoice total.", "$ref": "#/$defs/money" },
+        "dueDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^2[0-9]{3}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "if": { "properties": { "type": { "const": "INVOICE_ISSUED" } }, "required": ["type"] },
+      "then": { "required": ["amount", "dueDate"] }
+    }
+  }
+}

@@ -229,6 +229,13 @@ describe("permission sets", () => {
     }
   });
 
+  test("the integration may call the REST entry point and no other class", () => {
+    const granted = blocks(permissionSet("AR_Integration"), "classAccesses")
+      .filter((block) => value(block, "enabled") === "true")
+      .map((block) => value(block, "apexClass"));
+    assert.deepEqual(granted, ["ArEventResource"]);
+  });
+
   test("every optional custom field is readable by the admin permission set", () => {
     const readable = new Set(fieldGrants("AR_Admin").map((grant) => grant.field));
     for (const object of ["AR_Event__c", "Invoice__c", "Account", "Case"]) {

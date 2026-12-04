@@ -1,6 +1,10 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { adminCommand, findAccessProblems } from "../../scripts/check-integration-access.mjs";
+import {
+  adminCommand,
+  findAccessProblems,
+  findIntakeProblems
+} from "../../scripts/check-integration-access.mjs";
 
 const CREDIT = ["Credit_Hold__c", "Credit_Status__c", "Past_Due_Amount__c"];
 const field = (name, updateable) => ({ name, updateable, custom: true });
@@ -48,5 +52,25 @@ describe("scripts/check-integration-access.mjs", () => {
     const access = asDesigned();
     access.account.fields[0].updateable = false;
     assert.match(findAccessProblems(access).join(), /Credit_Hold__c/);
+  });
+});
+
+describe("findIntakeProblems", () => {
+  const answer = (status) => ({ results: [{ index: 0, eventId: "e1", status }] });
+
+  test("accepts a new event followed by a duplicate", () => {
+    assert.deepEqual(findIntakeProblems(answer("ACCEPTED"), answer("DUPLICATE")), []);
+  });
+
+  test("reports an event the second post accepts again", () => {
+    const problems = findIntakeProblems(answer("ACCEPTED"), answer("ACCEPTED"));
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /second post.*DUPLICATE.*ACCEPTED/i);
+  });
+
+  test("reports a first post that is not accepted, with the reason", () => {
+    const rejected = { results: [{ status: "REJECTED", reason: "UNKNOWN_CUSTOMER" }] };
+    const problems = findIntakeProblems(rejected, answer("DUPLICATE"));
+    assert.match(problems[0], /first post.*REJECTED.*UNKNOWN_CUSTOMER/i);
   });
 });
