@@ -1,6 +1,6 @@
 # ADR 0008: Testing approach and quality gates
 
-- Status: Accepted
+- Status: Accepted. Where the checks run is amended by [ADR 0009](0009-local-verification-until-public.md).
 - Date: 2026-12-03
 
 ## Context

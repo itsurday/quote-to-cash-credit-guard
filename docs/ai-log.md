@@ -37,3 +37,11 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   would have orphaned the live org. It now stops if the alias is already taken.
 - **Checked:** failing tests with a stand-in `sf` command first, then the fix. The CI key change is
   from reading how the CLI authorises scratch orgs; the first GitHub run has to confirm it.
+
+## 2026-12-04: Local verification run
+
+- **Asked (Claude Code):** one command that runs the CI checks on this machine.
+- **Rejected:** the first version exported `ALLOW_CREATE=false` to every step. All its stand-in tests
+  passed, but the first real run failed: the setting reached `npm test` and changed the `setup.sh`
+  tests. The setting now goes to the setup step only, and those tests set every input themselves.
+- **Checked:** a failing test for the leak, then real runs against the scratch org.

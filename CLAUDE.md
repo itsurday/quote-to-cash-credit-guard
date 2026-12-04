@@ -6,6 +6,7 @@ Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision ge
 
 | Task | Command |
 |---|---|
+| **All checks before a merge** (GitHub CI is manual only, ADR 0009) | `bash scripts/verify-local.sh` |
 | Node tests | `npm test` |
 | Lint and format check | `npm run lint && npm run format:check` |
 | Format | `npm run format` |

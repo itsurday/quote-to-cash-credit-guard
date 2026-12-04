@@ -1,7 +1,9 @@
 name: CI
 
 on:
-  pull_request:
+  # Manual only while the repository is private: there is no GitHub Actions quota (ADR 0009).
+  # Until then the same checks run locally with scripts/verify-local.sh.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -60,7 +62,8 @@ jobs:
 
   scratch-org-tests:
     name: Scratch org deploy, Apex tests, coverage gate
-    if: github.base_ref == 'main'
+    # A manual run has no base branch, so it is named here or the job would always be skipped.
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
     needs: static-checks
     runs-on: ubuntu-latest
     timeout-minutes: 45

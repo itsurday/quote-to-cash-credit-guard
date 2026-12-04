@@ -11,7 +11,8 @@ sales before a quote goes out, and opens collections cases with service-level mi
 
 | Part | State |
 |---|---|
-| Design, repository scaffold, CI definition, coverage gate | Done |
+| Design, repository scaffold, local verification run, coverage gate | Done |
+| GitHub Actions CI | Defined; manual only for now ([ADR 0009](docs/adr/0009-local-verification-until-public.md)) |
 | CPQ install spike | Done: **passed** |
 | Data model, REST intake, event subscriber | Not built yet |
 | Quote approval gate, collections cases and routing | Not built yet |
@@ -41,7 +42,7 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 | Sales Cloud | Quote approval process and validation rule | Planned |
 | Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
 | REST and event-driven integration | REST contract, platform event, replay CLI | Planned |
-| Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; first GitHub run pending |
+| Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Started |
 | LWC | Credit panel | Week 2 |
@@ -62,6 +63,14 @@ reports each empty step.
 
 ## How to test
 
+Everything at once, against the project scratch org (create it first with `scripts/setup.sh`):
+
+```bash
+bash scripts/verify-local.sh    # lint, format, Node tests, Code Analyzer, deploy, Apex tests, gate
+```
+
+It prints one pass/fail table and keeps full logs in `test-results/verify/`. One check at a time:
+
 ```bash
 npm test                        # Node tests
 npm run lint && npm run format:check
@@ -74,9 +83,17 @@ Code Analyzer needs the `code-analyzer` CLI plugin, Java 11 or later and Python 
 
 ## CI
 
-Every pull request runs lint, Prettier, Node tests and Salesforce Code Analyzer (fails on severity 1
-or 2). Pull requests to `main` also create a scratch org with a JWT login, deploy, run Apex tests,
-apply the coverage gate and delete the org. Setup of the secrets: [docs/ci-setup.md](docs/ci-setup.md).
+The workflow runs **only when started by hand** while the repository is private, because there is no
+GitHub Actions quota. Until then `scripts/verify-local.sh` is the gate
+([ADR 0009](docs/adr/0009-local-verification-until-public.md)).
+
+The workflow runs lint, Prettier, Node tests and Salesforce Code Analyzer (fails on severity 1 or 2),
+then creates a scratch org with a JWT login, deploys, runs Apex tests, applies the coverage gate and
+deletes the org. Setup of the secrets: [docs/ci-setup.md](docs/ci-setup.md).
+
+What GitHub has shown so far (2026-12-04, when pull requests still started runs): lint, format,
+tests and Code Analyzer passed on a small pull request and failed on a deliberate SOQL injection.
+The scratch-org job has never passed there, because the Dev Hub secrets are not set.
 
 ### How this maps to DevOps Center or Copado
 
@@ -88,7 +105,7 @@ apply the coverage gate and delete the org. Setup of the secrets: [docs/ci-setup
 | Per-class coverage gate | Test coverage gate |
 | Merge to `main` | Promotion to the next stage |
 
-This project has no sandbox or production stage, so it does not show multi-stage promotion.
+The table describes the workflow as designed for pull requests. This project has no sandbox or production stage, so it does not show multi-stage promotion.
 
 ## Scratch org definition
 

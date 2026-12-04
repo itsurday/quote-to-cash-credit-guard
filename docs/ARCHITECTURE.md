@@ -100,7 +100,7 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | Case creation | Apex / record-triggered Flow | Flow | Flow logic needs its own tests and naming rules |
 | Credit thresholds | Constants / custom setting / custom metadata | Custom metadata | Changes go through deployment |
 | CPQ | Own pricing engine / standard Quote only / real package | Real package; never an imitation | Week 1 shows approval logic on the standard Quote only (ADR 0003) |
-| CI | Paid release tool / DevOps Center / GitHub Actions | GitHub Actions | We script the org lifecycle ourselves |
+| CI | Paid release tool / DevOps Center / GitHub Actions | GitHub Actions; manual only for now, with a local run as the gate (ADR 0009) | We script the org lifecycle ourselves; nothing enforces the checks on a merge |
 
 ## Decision records
 
@@ -114,3 +114,4 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | [0006](adr/0006-data-access-and-security.md) | Data access through selectors in user mode |
 | [0007](adr/0007-integration-style.md) | Inbound REST plus platform event |
 | [0008](adr/0008-testing-and-quality-gates.md) | Testing approach and quality gates |
+| [0009](adr/0009-local-verification-until-public.md) | Verify locally until the repository is public |
