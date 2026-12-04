@@ -12,7 +12,7 @@ allow_create="${ALLOW_CREATE:-false}"
 unset ALLOW_CREATE
 LOG_DIR="test-results/verify"
 # Lines worth showing even when a check passes: they say what it did and did not cover.
-NOTE_PATTERN='Nothing to deploy|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^. (tests|pass|fail) [0-9]+|^\| .*%'
+NOTE_PATTERN='Nothing to deploy|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^(ℹ|#) (tests|pass|fail) [0-9]+|^\| .*%'
 
 rm -rf "$LOG_DIR"
 mkdir -p "$LOG_DIR"
