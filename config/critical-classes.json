@@ -1,4 +1,4 @@
 {
   "minimumPercent": 90,
-  "classes": []
+  "classes": ["ArEventResource", "ArEventIntakeService", "ArEventValidator", "AccountSelector"]
 }

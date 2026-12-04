@@ -32,6 +32,20 @@ export function findAccessProblems({ event, account }) {
   return problems;
 }
 
+// A new event must be accepted once, and answered DUPLICATE when it is sent again.
+export function findIntakeProblems(first, second) {
+  const expectations = [
+    ["first post", "ACCEPTED", first],
+    ["second post", "DUPLICATE", second]
+  ];
+  return expectations.flatMap(([label, expected, answer]) => {
+    const result = answer.results[0];
+    if (result.status === expected) return [];
+    const reason = result.reason ? ` (${result.reason})` : "";
+    return [`Intake, ${label}: expected ${expected}, got ${result.status}${reason}`];
+  });
+}
+
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 async function retry(attempts, milliseconds, label, action) {
@@ -59,8 +73,17 @@ function sf(command) {
   return JSON.parse(output).result;
 }
 
+// The intake check may have stopped before it stored anything.
+function removeIntakeEvent(key) {
+  const query = `SELECT Id FROM AR_Event__c WHERE Event_Key__c = '${key}-intake'`;
+  for (const { Id } of sf(`data query --query "${query}"`).records) {
+    sf(`data delete record --sobject AR_Event__c --record-id ${Id}`);
+  }
+}
+
 async function call(token, method, path, body) {
-  const response = await fetch(`${token.instanceUrl}${API}${path}`, {
+  const base = path.startsWith("/services/") ? "" : API;
+  const response = await fetch(`${token.instanceUrl}${base}${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${token.accessToken}`,
@@ -122,6 +145,27 @@ async function checkAccount(token, path, key) {
   );
 }
 
+// The real endpoint as the AR platform would call it: class access, sharing and the unique key.
+async function checkIntake(token, key) {
+  const batch = {
+    events: [
+      {
+        eventId: `${key}-intake`,
+        type: "PAYMENT_APPLIED",
+        customerId: key,
+        invoiceNumber: key,
+        sequence: 1,
+        openBalance: 0
+      }
+    ]
+  };
+  const post = (label) =>
+    expectStatus(label, 200, call(token, "POST", "/services/apexrest/ar/v1/events", batch));
+  const problems = findIntakeProblems(await post("post an event"), await post("post it again"));
+  if (problems.length > 0) throw new Error(problems.join("; "));
+  console.log("ok: a new event is ACCEPTED, and DUPLICATE when sent again");
+}
+
 // Works on committed records and removes them afterwards, whatever happens.
 async function checkRecords(token) {
   const key = `CHECK-${Date.now()}`;
@@ -131,6 +175,7 @@ async function checkRecords(token) {
   let eventId;
   try {
     await checkAccount(token, `/sobjects/Account/${account.id}`, key);
+    await checkIntake(token, key);
     const created = await expectStatus(
       "create an AR event",
       201,
@@ -144,6 +189,7 @@ async function checkRecords(token) {
     );
   } finally {
     if (eventId) sf(`data delete record --sobject AR_Event__c --record-id ${eventId}`);
+    removeIntakeEvent(key);
     sf(`data delete record --sobject Account --record-id ${account.id}`);
   }
 }
