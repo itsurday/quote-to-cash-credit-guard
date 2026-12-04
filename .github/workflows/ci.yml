@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SF_CLI_VERSION: 2.159.7
+  SF_CODE_ANALYZER_VERSION: 5.16.0
+  SF_DISABLE_TELEMETRY: "true"
+
+jobs:
+  static-checks:
+    name: Lint, format, tests, Code Analyzer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+
+      - name: Install Salesforce CLI and Code Analyzer
+        run: |
+          npm install --global "@salesforce/cli@$SF_CLI_VERSION"
+          sf plugins install "code-analyzer@$SF_CODE_ANALYZER_VERSION"
+
+      - name: Salesforce Code Analyzer (fails on severity 1 or 2)
+        run: |
+          sf code-analyzer run \
+            --workspace . \
+            --target force-app --target scripts --target tests \
+            --config-file code-analyzer.yml \
+            --severity-threshold 2 \
+            --output-file code-analyzer-results.html
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: code-analyzer-results
+          path: code-analyzer-results.html
+          if-no-files-found: ignore
+
+  scratch-org-tests:
+    name: Scratch org deploy, Apex tests, coverage gate
+    if: github.base_ref == 'main'
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # One org at a time: the Dev Hub's scratch org limits are shared.
+    concurrency:
+      group: scratch-org
+      cancel-in-progress: false
+    env:
+      ORG_ALIAS: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      DURATION_DAYS: "1"
+      SET_DEFAULT: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+
+      - name: Install Salesforce CLI
+        run: npm install --global "@salesforce/cli@$SF_CLI_VERSION"
+
+      - name: Log in to the Dev Hub (OAuth 2.0 JWT bearer)
+        env:
+          SF_DEVHUB_JWT_KEY: ${{ secrets.SF_DEVHUB_JWT_KEY }}
+          SF_DEVHUB_CONSUMER_KEY: ${{ secrets.SF_DEVHUB_CONSUMER_KEY }}
+          SF_DEVHUB_USERNAME: ${{ secrets.SF_DEVHUB_USERNAME }}
+        run: |
+          if [ -z "$SF_DEVHUB_JWT_KEY" ] || [ -z "$SF_DEVHUB_CONSUMER_KEY" ] || [ -z "$SF_DEVHUB_USERNAME" ]; then
+            echo "::error::Dev Hub secrets are not set. See docs/ci-setup.md."
+            exit 1
+          fi
+          key_file="$RUNNER_TEMP/devhub.key"
+          trap 'rm -f "$key_file"' EXIT
+          (umask 077 && printf '%s\n' "$SF_DEVHUB_JWT_KEY" > "$key_file")
+          sf org login jwt \
+            --client-id "$SF_DEVHUB_CONSUMER_KEY" \
+            --jwt-key-file "$key_file" \
+            --username "$SF_DEVHUB_USERNAME" \
+            --alias dev-hub
+
+      - name: Create scratch org and deploy
+        id: setup
+        run: bash scripts/setup.sh
+
+      - name: Apex tests and coverage gate
+        run: bash scripts/run-apex-tests.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: apex-test-results
+          path: test-results/apex
+          if-no-files-found: ignore
+
+      - name: Delete scratch org
+        if: always() && steps.setup.outcome != 'skipped'
+        run: |
+          sf org delete scratch --target-org "$ORG_ALIAS" --no-prompt \
+            || echo "::warning::Scratch org was not deleted. It expires within one day."
