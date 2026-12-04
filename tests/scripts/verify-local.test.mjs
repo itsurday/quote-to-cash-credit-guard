@@ -76,6 +76,7 @@ describe("scripts/verify-local.sh", () => {
   });
 
   test("keeps its org setting away from the other checks", () => {
-    assert.match(runVerify().stdout, /npm sees ALLOW_CREATE=[]/);
+    const { stdout } = runVerify();
+    assert.ok(stdout.includes("npm sees ALLOW_CREATE=[]"), stdout);
   });
 });
