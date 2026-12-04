@@ -12,7 +12,8 @@ Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision ge
 | Format | `npm run format` |
 | Scratch org: create or reuse, deploy | `bash scripts/setup.sh` |
 | Apex tests and coverage gate | `bash scripts/run-apex-tests.sh` |
-| Code Analyzer | `sf code-analyzer run --workspace . --target force-app --target scripts --target tests --config-file code-analyzer.yml --severity-threshold 2` |
+| Live check of the integration user | `node scripts/check-integration-access.mjs` |
+| Code Analyzer | `sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools --config-file code-analyzer.yml --severity-threshold 2` |
 
 ## Rules
 
@@ -21,6 +22,9 @@ Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision ge
 - **Test first.** Write the failing test, then the code.
 - **One trigger per object**; it only calls its handler. No business rules in entry points.
 - **All SOQL in selectors**, with bind variables and `WITH USER_MODE`. No string-built queries.
+- **Access mode is written out.** At API 68 Apex runs in user mode by default; keep `WITH USER_MODE`
+  and `as user` explicit, and give a reason for every `as system` (ADR 0006).
+- **A new custom field** goes into the permission sets and `docs/security.md` in the same change.
 - **State the sharing keyword** on every class and explain it in the class comment. Any system-mode
   access needs a written reason.
 - **Bulk-safe**: no SOQL or DML in a loop.

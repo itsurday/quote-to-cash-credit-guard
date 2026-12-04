@@ -48,3 +48,20 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Also wrong:** the first test for that leak had lost the backslashes in its regular expression and
   could never pass, so its "red" step proved nothing. The corrected test was run against the leaky
   script (fails) and the fixed one (passes).
+
+## 2026-12-04: Data model and security (Claude Code)
+
+- **Asked:** objects, credit policy, permission sets and an integration user created by `setup.sh`.
+- **Wrong assumption, caught by the org:** the earlier ADR 0006, also AI-written, said Apex runs in
+  system mode by default. The first test run failed on field access for plain `insert`. ADR 0006 is
+  amended.
+- **Wrong tests:** the first persona tests relied on criteria sharing rules, which do not run inside a
+  test transaction, and used variable names that hid an enum. The tests now share records with the
+  group by hand, and a live check covers the rule on committed records.
+- **Rejected:** treating the permission set as proof of least privilege. Reading the integration
+  user's real field list showed it could rename and reassign accounts. A failing test, then a
+  validation rule, closed that.
+- **Changed:** the spec's connected app became an External Client App, after the org refused the
+  connected app (ADR 0010).
+- **Checked:** persona tests with `System.runAs`, and a JWT sign-in as the integration user that
+  reads, writes and is refused on real records.

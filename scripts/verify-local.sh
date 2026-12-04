@@ -46,7 +46,7 @@ check "Lint" lint npm run lint
 check "Format check" format npm run format:check
 check "Node tests" node-tests npm test
 check "Code Analyzer (severity 1-2)" code-analyzer \
-  sf code-analyzer run --workspace . --target force-app --target scripts --target tests \
+  sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools \
   --config-file code-analyzer.yml --severity-threshold 2
 check "Scratch org setup and deploy" setup env ALLOW_CREATE="$allow_create" bash scripts/setup.sh
 if [[ "$last_status" == "PASS" ]]; then

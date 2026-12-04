@@ -14,7 +14,8 @@ sales before a quote goes out, and opens collections cases with service-level mi
 | Design, repository scaffold, local verification run, coverage gate | Done |
 | GitHub Actions CI | Defined; manual only for now ([ADR 0009](docs/adr/0009-local-verification-until-public.md)) |
 | CPQ install spike | Done: **passed** |
-| Data model, REST intake, event subscriber | Not built yet |
+| Data model, credit policy, permission sets, integration user | Done ([security](docs/security.md)) |
+| REST intake, event subscriber | Not built yet |
 | Quote approval gate, collections cases and routing | Not built yet |
 | Replay CLI, synthetic data, demo | Not built yet |
 
@@ -38,7 +39,7 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 | Apex: bulk-safe, async | Intake service, event subscriber | Planned |
 | SOQL/SOSL | Selector classes in user mode | Planned |
 | Flows | Collections case create and close | Planned |
-| Security and sharing model | Private sharing, permission sets, `runAs` tests | Planned |
+| Security and sharing model | [Who can see what](docs/security.md): private sharing, permission sets, sharing rules, `runAs` tests, live access check | Built |
 | Sales Cloud | Quote approval process and validation rule | Planned |
 | Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
 | REST and event-driven integration | REST contract, platform event, replay CLI | Planned |
@@ -49,8 +50,8 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 
 ## How to run
 
-Needs: Salesforce CLI, Node 22 or later, Bash (Git Bash on Windows), and a Dev Hub authorised as
-`dev-hub`.
+Needs: Salesforce CLI, Node 22 or later, Bash (Git Bash on Windows), OpenSSL (part of Git Bash), and
+a Dev Hub authorised as `dev-hub`.
 
 ```bash
 npm ci
@@ -58,15 +59,17 @@ bash scripts/setup.sh      # creates or reuses one scratch org, deploys, assigns
 sf org open --target-org quote-to-cash-credit-guard
 ```
 
-At this stage there is no metadata, permission set or data yet, so the script creates the org and
-reports each empty step.
+The script deploys the source, gives you the `AR_Admin` permission set, creates the API-only
+integration user, and deploys the OAuth app it signs in with. The key pair is generated into
+`.secrets/` (never committed). There is no seed data yet. It is safe to run again.
 
 ## How to test
 
 Everything at once, against the project scratch org (create it first with `scripts/setup.sh`):
 
 ```bash
-bash scripts/verify-local.sh    # lint, format, Node tests, Code Analyzer, deploy, Apex tests, gate
+bash scripts/verify-local.sh    # lint, format, Node tests, Code Analyzer, deploy, Apex tests, gate,
+                                # and a live check of the integration user
 ```
 
 It prints one pass/fail table and keeps full logs in `test-results/verify/`. One check at a time:
@@ -75,7 +78,8 @@ It prints one pass/fail table and keeps full logs in `test-results/verify/`. One
 npm test                        # Node tests
 npm run lint && npm run format:check
 bash scripts/run-apex-tests.sh  # Apex tests and the 90% gate on config/critical-classes.json
-sf code-analyzer run --workspace . --target force-app --target scripts --target tests \
+node scripts/check-integration-access.mjs   # JWT sign-in as the integration user
+sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools \
   --config-file code-analyzer.yml --severity-threshold 2
 ```
 

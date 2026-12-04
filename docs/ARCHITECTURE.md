@@ -1,7 +1,7 @@
 # Architecture
 
-This document describes the design from the approved spec. At this stage the repository holds the
-skeleton only. Each component below is built by a later ticket.
+This document describes the design from the approved spec. Built so far: the data model, the credit
+policy, the security model and the integration user. The other components are built by later tickets.
 
 ## Problem
 
@@ -68,13 +68,15 @@ See [ADR 0005](adr/0005-code-structure-and-layering.md).
 | `Case` | lookup to `Invoice__c` |
 | `Credit_Policy__mdt` | Watch and Hold thresholds, maximum discount without Finance approval |
 
+Who can see and change each of these: [security.md](security.md).
+
 ## Integration points
 
 | Point | Direction | Contract |
 |---|---|---|
 | `POST /services/apexrest/ar/v1/events` | AR to Salesforce | Versioned URL, up to 200 events per call, partial success, JSON schema in `docs/api/` |
 | `AR_Signal__e` | Inside Salesforce | High-volume platform event, published after commit, delivered at least once |
-| OAuth 2.0 JWT bearer | AR to Salesforce | Dedicated integration user, least-privilege permission set |
+| OAuth 2.0 JWT bearer | AR to Salesforce | External Client App, dedicated API-only integration user, least-privilege permission set |
 
 The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, and the invoice's
 **absolute** open balance after the event. The design depends on this (ADR 0002).
@@ -115,3 +117,5 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | [0007](adr/0007-integration-style.md) | Inbound REST plus platform event |
 | [0008](adr/0008-testing-and-quality-gates.md) | Testing approach and quality gates |
 | [0009](adr/0009-local-verification-until-public.md) | Verify locally until the repository is public |
+| [0010](adr/0010-external-client-app.md) | Sign in through an External Client App |
+| [0011](adr/0011-record-access.md) | Record access through sharing rules and public groups |

@@ -48,7 +48,7 @@ jobs:
         run: |
           sf code-analyzer run \
             --workspace . \
-            --target force-app --target scripts --target tests \
+            --target force-app --target scripts --target tests --target tools \
             --config-file code-analyzer.yml \
             --severity-threshold 2 \
             --output-file code-analyzer-results.html
@@ -111,6 +111,9 @@ jobs:
 
       - name: Apex tests and coverage gate
         run: bash scripts/run-apex-tests.sh
+
+      - name: Integration user signs in and has only its access
+        run: node scripts/check-integration-access.mjs
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
