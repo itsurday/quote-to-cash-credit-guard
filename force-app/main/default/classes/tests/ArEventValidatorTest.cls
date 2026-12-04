@@ -90,7 +90,7 @@ private class ArEventValidatorTest {
     @IsTest
     static void refusesAnItemThatIsNotAnObject() {
         for (Object item : new List<Object>{ null, 5, 'event', new List<Object>() }) {
-            Assert.isNotNull(ArEventValidator.check(item).problem, String.valueOf(item));
+            Assert.isNotNull(ArEventValidator.check(item).problem, 'item: ' + item);
         }
     }
 
