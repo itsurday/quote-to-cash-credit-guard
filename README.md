@@ -52,6 +52,7 @@ a Dev Hub authorised as `dev-hub`.
 ```bash
 npm ci
 bash scripts/setup.sh      # creates or reuses one scratch org, deploys, assigns permissions, loads data
+npm run replay -- fixtures/demo.json   # sends the demo events, see "Replay the demo"
 sf org open --target-org quote-to-cash-credit-guard
 ```
 
@@ -233,9 +234,9 @@ all settings without error on 2026-12-03, and `Quote`, `Entitlement`, `SlaProces
 
 ## CPQ status
 
-The real Salesforce CPQ package (262.4) installed in a scratch org from this Dev Hub. Price
-calculation has not been tested. No CPQ configuration exists yet, and there is no imitation pricing
-engine. Evidence and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
+Spike result: PASS. The real Salesforce CPQ package (262.4) installed in a scratch org from this Dev
+Hub. Price calculation has not been tested. No CPQ configuration exists yet, and there is no
+imitation pricing engine. Evidence and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
 
 ## Architecture and decisions
 
