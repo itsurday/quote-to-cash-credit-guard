@@ -304,6 +304,89 @@ private class QuoteGateTest {
         }
     }
 
+    @IsTest
+    static void acceptedHoldQuoteCannotBeChangedPastItsApproval() {
+        User rep = salesRep();
+        Deal deal = dealFor(rep, 'Hold', 12500);
+        Id quoteId;
+        System.runAs(rep) {
+            quoteId = deal.quote(20);
+            submit(quoteId);
+        }
+        decide(quoteId, 'Approve');
+
+        System.runAs(rep) {
+            accept(quoteId);
+            QuoteLineItem line = [
+                SELECT Id
+                FROM QuoteLineItem
+                WHERE QuoteId = :quoteId
+                WITH USER_MODE
+            ];
+
+            Database.SaveResult result = Database.update(
+                new QuoteLineItem(Id = line.Id, Discount = 60),
+                false,
+                AccessLevel.USER_MODE
+            );
+
+            assertGateError(result);
+            Assert.areEqual(800, read(quoteId).Finance_Reviewed_Total__c);
+        }
+    }
+
+    @IsTest
+    static void syncedHoldQuoteCannotBeRepricedThroughItsOpportunity() {
+        User rep = salesRep();
+        Deal deal = dealFor(rep, 'Hold', 12500);
+        Id quoteId;
+        System.runAs(rep) {
+            quoteId = deal.quote(20);
+            submit(quoteId);
+        }
+        decide(quoteId, 'Approve');
+
+        System.runAs(rep) {
+            deal.sync(quoteId);
+            Id opportunityId = deal.opportunityId;
+            OpportunityLineItem line = [
+                SELECT Id
+                FROM OpportunityLineItem
+                WHERE OpportunityId = :opportunityId
+                WITH USER_MODE
+            ];
+
+            Database.SaveResult result = Database.update(
+                new OpportunityLineItem(Id = line.Id, UnitPrice = 400),
+                false,
+                AccessLevel.USER_MODE
+            );
+
+            assertGateError(result);
+            Assert.areEqual(800, [SELECT TotalPrice FROM Quote WHERE Id = :quoteId].TotalPrice);
+        }
+    }
+
+    @IsTest
+    static void approvalDoesNotCoverALaterAmountAdjustment() {
+        User rep = salesRep();
+        Deal deal = dealFor(rep, 'Hold', 12500);
+        Id quoteId;
+        System.runAs(rep) {
+            quoteId = deal.quote(20);
+            submit(quoteId);
+        }
+        decide(quoteId, 'Approve');
+
+        System.runAs(rep) {
+            // A negative charge lowers what the customer pays without touching the discount.
+            update as user new Quote(Id = quoteId, ShippingHandling = -300);
+
+            Assert.isFalse(read(quoteId).Finance_Approval_Current__c);
+            assertBlocked(new Quote(Id = quoteId, Status = 'Accepted'));
+        }
+    }
+
     /** One account, its opportunity and the price entry the rep quotes from. */
     private class Deal {
         private Id accountId;
