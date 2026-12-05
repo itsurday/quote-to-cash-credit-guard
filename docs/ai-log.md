@@ -105,3 +105,18 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Added after review:** a retry when writing the failure reason itself fails.
 - **Checked:** tests written first against compiling stubs, Apex tests and the coverage gate in the
   scratch org, and a posted event applied by the integration user.
+
+## 2026-12-05: Quote gate (Claude Code)
+
+- **Asked:** quote formula fields, a Finance approval process and a validation rule, with no Apex
+  beyond tests.
+- **Wrong assumptions, refused by the org:** a Finance queue for quotes, an entry formula on a field
+  that reads custom metadata, and `GrandTotal` in a formula (ADR 0014).
+- **Added beyond the spec:** an "approved" flag alone would survive a later discount change, so the
+  approval keeps what Finance saw. Probing bypasses added the sync rule and the rule against moving
+  an opportunity onto a held account.
+- **A test that passed for the wrong reason:** a probe repriced a synced quote through the
+  opportunity and "was refused". It checked only for failure; the real cause was a field the rep
+  could not edit. It now asserts the gate's own message.
+- **Checked:** tests written first (the Apex class did not compile without the fields), then run as a
+  `System.runAs` sales rep in the scratch org. The Lightning pages were not clicked through.

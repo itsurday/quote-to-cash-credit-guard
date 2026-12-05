@@ -17,7 +17,8 @@ sales before a quote goes out, and opens collections cases with service-level mi
 | Data model, credit policy, permission sets, integration user | Done ([security](docs/security.md)) |
 | REST intake: validation, idempotency, per-event answers, signal publish | Done ([contract](docs/api/ar-events.schema.json)) |
 | Event subscriber: ordered ledger, stale events, retries, credit status | Done ([ADR 0013](docs/adr/0013-subscriber-design.md)) |
-| Quote approval gate, collections cases and routing | Not built yet |
+| Quote approval gate: credit fields on Quote, Finance approval, validation rules | Done ([ADR 0014](docs/adr/0014-quote-gate.md)) |
+| Collections cases and routing | Not built yet |
 | Replay CLI, synthetic data, demo | Not built yet |
 
 ## Problem
@@ -41,7 +42,7 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 | SOQL/SOSL | [Selector classes](force-app/main/default/classes/selectors/) in user mode | Started |
 | Flows | Collections case create and close | Planned |
 | Security and sharing model | [Who can see what](docs/security.md): private sharing, permission sets, sharing rules, `runAs` tests, live access check | Built |
-| Sales Cloud | Quote approval process and validation rule | Planned |
+| Sales Cloud | [Quote gate](docs/adr/0014-quote-gate.md): cross-object formulas, [approval process](config/approval-process), validation rules, layouts; [tests as a sales rep](force-app/main/default/classes/tests/QuoteGateTest.cls) | Built |
 | Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber; replay CLI next | Intake and subscriber built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
@@ -60,9 +61,10 @@ bash scripts/setup.sh      # creates or reuses one scratch org, deploys, assigns
 sf org open --target-org quote-to-cash-credit-guard
 ```
 
-The script deploys the source, gives you the `AR_Admin` permission set, creates the API-only
-integration user, makes the event subscriber run as that user, and deploys the OAuth app it signs in
-with. The key pair is generated into
+The script deploys the source, gives you the `AR_Admin` and `Finance_Approver` permission sets,
+creates the API-only integration user, deploys the quote approval process with the holders of
+`Finance_Approver` as approvers, makes the event subscriber run as the integration user, and deploys
+the OAuth app that user signs in with. The key pair is generated into
 `.secrets/` (never committed). There is no seed data yet. It is safe to run again.
 
 The org is built from source. If it was last deployed from another copy of the repository, or changed
@@ -98,6 +100,20 @@ The answer lists every event as `ACCEPTED`, `DUPLICATE` or `REJECTED` with a rea
 A few seconds later the subscriber applies each accepted event to the invoice ledger and recalculates
 the account's credit status. The event record then reads `APPLIED`, `STALE` or `FAILED` with a
 reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-event-does-to-the-ledger).
+
+## Try the quote gate
+
+1. Create an account on hold (the layouts show credit fields read-only, to you as well), then open
+   the org:
+
+   ```bash
+   sf data create record --target-org quote-to-cash-credit-guard --sobject Account      --values "Name='Synthetic Buyer' Credit_Status__c=Hold"
+   ```
+
+2. Add an opportunity, then a quote with a line discounted by 20%.
+3. Set the quote status to `Accepted` and save: the credit hold message refuses it.
+4. In the Approval History list, choose Submit for Approval. Approve it (you also play Finance).
+5. Accept the quote. Change the discount: refused, because the approval no longer covers the quote.
 
 ## How to test
 

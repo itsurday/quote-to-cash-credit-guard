@@ -1,7 +1,7 @@
 # Security and sharing
 
-Status: data model, access, the REST intake and the event subscriber are built. Quote approval and
-collections routing are not built yet; their access is added with them.
+Status: data model, access, the REST intake, the event subscriber and the quote gate are built.
+Collections routing is not built yet; its access is added with it.
 
 ## Org-wide defaults
 
@@ -22,6 +22,9 @@ Criteria sharing rules share every account that has an `AR_Customer_Id__c` with 
 | `AR_Integration_Access` | Read and edit | The integration user, added by `setup.sh` |
 | `Collections_Account_Access` | Read | Collections agents, added by an admin |
 | `Finance_Account_Access` | Read | Finance approvers, added by an admin |
+
+An owner-based sharing rule also lets `Finance_Account_Access` read every opportunity, and so every
+quote: Finance must see what it decides on, whoever owns it.
 
 A permission set grants object and field access, **not records**. A new collections agent or finance
 approver needs both the permission set and the group.
@@ -44,6 +47,8 @@ All Data.
 | Case | From the rep's profile | R E (records: see open items) | - | - | From profile |
 | `Case.Invoice__c` | - | R | - | - | R E |
 | `Credit_Policy__mdt` | - | - | R | R | R |
+| Opportunity, Quote | From the rep's profile | - | R | - | From profile |
+| Quote credit and Finance approval fields | R | - | R | - | R |
 
 No project permission set grants View All, Modify All, View All Data or Modify All Data. Tests check
 this twice: on the XML (`tests/scripts/metadata.test.mjs`) and in the org (`SecurityModelTest`).
@@ -101,6 +106,39 @@ customer's invoice.
 `Test.getEventBus().deliver()` runs the trigger as Automated Process in tests, so the delivered tests
 give that user a copy of the integration grants. The live check proves the real running user.
 
+## Quote gate
+
+Configuration only ([ADR 0014](adr/0014-quote-gate.md)). No permission set grants edit on any quote
+gate field, to anyone: the formulas are calculated and the approval process writes the rest.
+
+| A rep tries to | What stops it |
+|---|---|
+| Change the account's credit status or past-due amount | Field-level security |
+| Mark a quote approved, on create or later | Field-level security |
+| Approve their own submission | Only the named approvers (and an administrator) may decide |
+| Accept or sync a Hold quote without approval, or create it as accepted | Validation rules on Quote and Opportunity |
+| Reprice after approval, also through the synced opportunity | The approval is no longer current, so the same rules refuse the change |
+| Use an approval given before the account went on Hold | The approval keeps the credit status Finance saw |
+| Accept on a good account, then move the opportunity to a held one | Validation rule `Finance_Hold_Account_Move` |
+
+`QuoteGateTest` proves each row as a `System.runAs` sales rep with the Standard User profile.
+
+Left open, and accepted:
+
+- Only Hold blocks. A quote that needs Finance because of Watch or discount can still be accepted
+  without it.
+- The discount tested is the quote's overall discount. One deeply discounted line among full-price
+  lines can stay under the limit. A price lowered in `UnitPrice` instead of `Discount` is not counted
+  as a discount at all.
+- A quote accepted or synced before the account went on Hold stays so. Its next change is refused,
+  but nothing reopens it, and the opportunity can still be closed.
+- An approval covers amounts and credit status, not dates, terms or addresses, and a growing past-due
+  amount does not void it.
+- Only accepting and syncing are gated. A quote can still be written to PDF or sent.
+- A rep who creates a second, unrelated account for the same customer escapes the credit status.
+- A person who holds `Finance_Approver` can approve their own quote, and an administrator can approve
+  any. In a new scratch org one person is rep, Finance and admin.
+
 ## Secrets
 
 The first run of `setup.sh` creates a key pair in `.secrets/` (ignored by Git). The private key never
@@ -113,7 +151,7 @@ prints neither the key nor an access token.
 | Check | Command | Proves |
 |---|---|---|
 | Static metadata checks | `npm test` | Permission sets, sharing settings and the OAuth policy as committed |
-| Persona tests | `bash scripts/run-apex-tests.sh` | `System.runAs` as each persona in user mode: what is allowed and what is refused |
+| Persona tests | `bash scripts/run-apex-tests.sh` | `System.runAs` as each persona in user mode: what is allowed and what is refused, the quote gate included |
 | Live access check | `node scripts/check-integration-access.mjs` | The real integration user: JWT sign-in, sharing rule on a committed record, refusals, one event posted twice to the endpoint, and that event applied by the subscriber as the integration user |
 
 Criteria sharing rules run after a commit, so Apex tests cannot exercise them. The persona tests share

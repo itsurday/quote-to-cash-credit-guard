@@ -2,7 +2,7 @@
 
 This document describes the design from the approved spec. Built so far: the data model, the credit
 policy, the security model, the integration user, the REST intake and the event subscriber with the
-ledger and credit status. The other components are built by later tickets.
+ledger and credit status, and the quote gate. The other components are built by later tickets.
 
 ## Problem
 
@@ -47,7 +47,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 | `CreditPolicyService` | Apex | Derive credit status from `Credit_Policy__mdt` |
 | `ArEventValidator` | Apex | The event rules of `docs/api/ar-events.schema.json` |
 | `selectors/` | Apex | All SOQL, in user mode |
-| Approval process, validation rule | Configuration | Quote gate for accounts on Watch or Hold, and for large discounts |
+| Quote formulas, approval process, validation rules | Configuration | Quote gate: Finance decides for Watch, Hold or a large discount; a Hold quote cannot be accepted or synced without it (ADR 0014) |
 | Flows, entitlement process, assignment rule, Omni-Channel | Configuration | Collections case lifecycle, SLA and routing |
 
 ## Layers
@@ -111,6 +111,20 @@ One delivery costs five queries and at most three writes, whatever its size.
 The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, and the invoice's
 **absolute** open balance after the event. The design depends on this (ADR 0002).
 
+## The quote gate
+
+```
+ rep saves quote -> formulas read the account's credit status and the discount
+   Submit -> Finance_Credit_Approval (approvers: holders of Finance_Approver)
+     submit: status Pending, keep subtotal, total and credit status
+     approve / reject / recall: status field update
+ accept or sync, account on Hold
+   -> allowed only while Finance_Approval_Current__c (approved, and nothing it covered has changed)
+```
+
+No Apex runs here; `QuoteGateTest` exercises it as a sales rep. See
+[ADR 0014](adr/0014-quote-gate.md).
+
 ## Quality attributes
 
 | Attribute | Scenario | How the design meets it |
@@ -151,3 +165,4 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | [0011](adr/0011-record-access.md) | Record access through sharing rules and public groups |
 | [0012](adr/0012-intake-insert-and-all-or-nothing.md) | Intake inserts instead of upserting, and keeps a batch whole |
 | [0013](adr/0013-subscriber-design.md) | How the subscriber applies events, fails and retries |
+| [0014](adr/0014-quote-gate.md) | The quote gate is configuration |
