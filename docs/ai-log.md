@@ -179,3 +179,13 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Rejected:** deploying again after any failure. Only that message is retried, ten times at most;
   a real metadata error still stops at once.
 - **Checked:** failing tests with a stand-in `sf` command first, then a new scratch org.
+
+## 2026-12-05: Demo walk on a new org (Claude Code)
+
+- **Found by the walk, missed by the tests:** a payment closed a case that was waiting in the queue,
+  and Omni-Channel then pushed the closed case to an agent. The AI-written Flow and its tests looked
+  at the case and its milestones, never at the routing request.
+- **Rejected:** deleting the routing request, the obvious fix. A probe in the org showed that the
+  platform refuses it for queue routing; an owner change withdraws it (ADR 0017).
+- **Checked:** two Apex tests that failed first (one case, and a batch of 200), then the inbox again
+  in a headless browser: only open cases were pushed.

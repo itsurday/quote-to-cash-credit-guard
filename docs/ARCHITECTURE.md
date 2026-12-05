@@ -137,6 +137,7 @@ No Apex runs here; `QuoteGateTest` exercises it as a sales rep. See
    -> Omni-Channel: pending routing request -> pushed to an agent who is Available -> accepted
  invoice becomes Paid
    -> complete open milestones -> close the case
+   -> still owned by the Collections queue: move to Collections Settled (nothing left to push)
 ```
 
 | Milestone | Target, in business time (09:00 to 17:00, Monday to Friday, America/Chicago) |
@@ -145,7 +146,8 @@ No Apex runs here; `QuoteGateTest` exercises it as a sales rep. See
 | Resolution | 5 days (40 hours); completed when the invoice is paid |
 
 No Apex runs here; `CollectionsFlowTest` covers the paths, and the live access check proves them with
-the integration user on committed records. See [ADR 0015](adr/0015-collections-cases.md).
+the integration user on committed records. See [ADR 0015](adr/0015-collections-cases.md) and
+[ADR 0017](adr/0017-settled-cases-leave-the-routing-queue.md).
 
 ## Quality attributes
 
@@ -190,3 +192,4 @@ the integration user on committed records. See [ADR 0015](adr/0015-collections-c
 | [0014](adr/0014-quote-gate.md) | The quote gate is configuration |
 | [0015](adr/0015-collections-cases.md) | Collections cases are Flows, an entitlement process and queue routing |
 | [0016](adr/0016-synthetic-data-and-replay.md) | Synthetic data, and a replay that checks itself |
+| [0017](adr/0017-settled-cases-leave-the-routing-queue.md) | A paid case leaves the routing queue |

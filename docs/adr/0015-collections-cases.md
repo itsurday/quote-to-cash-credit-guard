@@ -1,6 +1,6 @@
 # ADR 0015: Collections cases are Flows, an entitlement process and queue routing
 
-- Status: Accepted
+- Status: Accepted. Amended by [ADR 0017](0017-settled-cases-leave-the-routing-queue.md).
 - Date: 2026-12-05
 
 ## Context
@@ -21,7 +21,7 @@ What the scratch org showed while this was built:
 | Piece | What it does |
 |---|---|
 | `Collections_Case_On_Past_Due` (Flow) | Invoice becomes `Past_Due` and has no open collections case: create one, owned by the queue, with the account's entitlement |
-| `Collections_Case_Close_On_Paid` (Flow) | Invoice becomes `Paid`: complete the open milestones, close the case |
+| `Collections_Case_Close_On_Paid` (Flow) | Invoice becomes `Paid`: complete the open milestones, close the case, take it off the routing queue (ADR 0017) |
 | `Collections SLA` (entitlement process) | First Contact in 240 minutes, Resolution in 2,400, in `Collections Hours` (09:00 to 17:00 Monday to Friday, America/Chicago) |
 | `Collections` queue, routing configuration, service channel | Omni-Channel pushes to the most available agent |
 | Case assignment rule | Sends collections cases that people or other channels create to the same queue |

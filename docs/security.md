@@ -144,7 +144,9 @@ Left open, and accepted:
 
 Configuration only ([ADR 0015](adr/0015-collections-cases.md)). Cases are private. An agent reaches a
 collections case through the `Collections` queue while it waits there, and through the sharing rule
-`Collections_Cases` (read and edit, record type Collections) after someone takes it.
+`Collections_Cases` (read and edit, record type Collections) after someone takes it. A case that is
+paid before anyone takes it moves to the `Collections Settled` queue, which has the same members
+([ADR 0017](adr/0017-settled-cases-leave-the-routing-queue.md)).
 `CollectionsFlowTest` proves that an agent in the group sees the case, its entitlement and its timers,
 and that a holder of the permission set outside the group sees nothing.
 

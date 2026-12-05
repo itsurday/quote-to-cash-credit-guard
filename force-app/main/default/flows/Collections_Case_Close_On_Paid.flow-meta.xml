@@ -35,7 +35,7 @@
             <label>Yes</label>
         </rules>
     </decisions>
-    <description>An invoice that becomes paid completes the open milestones of its Collections case and closes the case. A fault is not caught: the invoice change fails and the AR event records why (ADR 0015).</description>
+    <description>An invoice that becomes paid completes the open milestones of its Collections case and closes the case. A case still waiting in the Collections queue moves to Collections Settled, so Omni-Channel does not push it (ADR 0017). A fault is not caught: the invoice change fails and the AR event records why (ADR 0015).</description>
     <environments>Default</environments>
     <interviewLabel>Collections Case Close On Paid {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Collections Case Close On Paid</label>
@@ -107,6 +107,54 @@
         <object>Case</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
+    <recordLookups>
+        <name>Find_Routing_Queue</name>
+        <label>Find Routing Queue</label>
+        <locationX>176</locationX>
+        <locationY>800</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Find_Settled_Queue</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>DeveloperName</field>
+            <operator>EqualTo</operator>
+            <value><stringValue>Collections</stringValue></value>
+        </filters>
+        <filters>
+            <field>Type</field>
+            <operator>EqualTo</operator>
+            <value><stringValue>Queue</stringValue></value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Group</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Find_Settled_Queue</name>
+        <label>Find Settled Queue</label>
+        <locationX>176</locationX>
+        <locationY>900</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Take_Off_Routing_Queue</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>DeveloperName</field>
+            <operator>EqualTo</operator>
+            <value><stringValue>Collections_Settled</stringValue></value>
+        </filters>
+        <filters>
+            <field>Type</field>
+            <operator>EqualTo</operator>
+            <value><stringValue>Queue</stringValue></value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Group</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
     <recordUpdates>
         <name>Complete_Milestones</name>
         <label>Complete Milestones</label>
@@ -137,6 +185,9 @@
         <label>Close Cases</label>
         <locationX>176</locationX>
         <locationY>700</locationY>
+        <connector>
+            <targetReference>Find_Routing_Queue</targetReference>
+        </connector>
         <filterLogic>and</filterLogic>
         <filters>
             <field>Id</field>
@@ -146,6 +197,28 @@
         <inputAssignments>
             <field>Status</field>
             <value><stringValue>Closed</stringValue></value>
+        </inputAssignments>
+        <object>Case</object>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Take_Off_Routing_Queue</name>
+        <label>Take Off Routing Queue</label>
+        <locationX>176</locationX>
+        <locationY>1000</locationY>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>In</operator>
+            <value><elementReference>Open_Case_Ids</elementReference></value>
+        </filters>
+        <filters>
+            <field>OwnerId</field>
+            <operator>EqualTo</operator>
+            <value><elementReference>Find_Routing_Queue.Id</elementReference></value>
+        </filters>
+        <inputAssignments>
+            <field>OwnerId</field>
+            <value><elementReference>Find_Settled_Queue.Id</elementReference></value>
         </inputAssignments>
         <object>Case</object>
     </recordUpdates>
