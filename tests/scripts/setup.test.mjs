@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runScript, writeCommand } from "../helpers/bash.mjs";
+import { cpqAnswer } from "../helpers/cpq-answer.mjs";
 import { scratchFolder } from "../helpers/scratch.mjs";
 
 const script = fileURLToPath(new URL("../../scripts/setup.sh", import.meta.url));
@@ -13,7 +14,11 @@ const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
   "data query")
-    if [[ "$*" == *"FROM SlaProcess"* ]]; then
+    if [[ "$*" == *"FROM Pricebook2"* ]]; then
+      echo '{"status":0,"result":{"records":[{"Id":"01s000000000001AAA"}]}}'
+    elif [[ "$*" == *"QTC_Key__c"* ]]; then
+      echo '{"status":0,"result":{"records":[]}}'
+    elif [[ "$*" == *"FROM SlaProcess"* ]]; then
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SLA_PROCESSES}}"
     elif [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SUBSCRIBERS}}"
@@ -37,6 +42,7 @@ case "$1 $2" in
     [[ "$*" == *"cpq-quote.apex"* ]] && echo "1|USER_DEBUG|[1]|ERROR|CPQ_QUOTE_ID=a0z000000000001"
     [[ "$FAKE_APEX_FAILS" != "true" ]] ;;
   "api request")
+    if [[ "$*" == *"composite/sobjects"* ]]; then ${cpqAnswer}; exit; fi
     line='{"record":{"SBQQ__Quantity__c":3,"SBQQ__ListPrice__c":100,"SBQQ__NetPrice__c":100}}'
     echo "{\\"record\\":{\\"SBQQ__NetAmount__c\\":300},\\"lineItems\\":[$line]}" ;;
   "org assign")
@@ -109,7 +115,10 @@ function runSetup({
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets"),
       CPQ_SECRETS_DIR: join(directory, "cpq-secrets"),
-      PRICE_CHECK_DIR: join(directory, "price-check")
+      PRICE_CHECK_DIR: join(directory, "price-check"),
+      CATALOG_DIR: "",
+      CATALOG_OUT_DIR: join(directory, "catalog"),
+      FAKE_FAILING_OBJECT: ""
     }
   });
   return { ...result, directory, calls: readFileSync(log, "utf8") };
@@ -392,11 +401,19 @@ describe("scripts/setup-cpq.sh", () => {
     assert.ok(!existsSync(join(directory, "secrets")));
   });
 
-  test("ends by having CPQ calculate a quote", () => {
+  test("has CPQ calculate a quote once the project is deployed", () => {
     const { status, stderr, stdout, calls } = runCpq();
     assert.equal(status, 0, stderr);
     assert.match(stdout, /Net amount 300/);
-    assert.ok(calls.indexOf("QuoteCalculator") > calls.lastIndexOf("project deploy start"));
+    assert.ok(calls.indexOf("QuoteCalculator") > calls.indexOf("/sharingRules --wait"));
+  });
+
+  test("loads the catalogue as its last step", () => {
+    const { status, stderr, calls } = runCpq();
+    assert.equal(status, 0, stderr);
+    const lines = calls.trim().split("\n");
+    assert.match(lines.at(-1), /composite\/sobjects\/SBQQ__PriceAction__c\/QTC_Key__c .*qtc-cpq/);
+    assert.ok(calls.indexOf("composite/sobjects") > calls.indexOf("QuoteCalculator"));
   });
 
   test("reuses an org that already has the package", () => {
