@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One command to a separate scratch org with the CPQ package and the whole project (ADR 0003):
 #   bash scripts/setup-cpq.sh
-# It is scripts/setup.sh with another org and definition, plus the package step before the deploy.
+# It is scripts/setup.sh with another org and definition, plus the package step before the deploy,
+# and it ends with a headless price calculation (scripts/cpq/price-check.sh).
 # The main org stays CPQ-free and stays the default org.
 #
 # Settings (environment variables):
@@ -19,4 +20,6 @@ export SET_DEFAULT=false
 # The key pair and connection details belong to one org each.
 export SECRETS_DIR="${SECRETS_DIR:-.secrets/cpq}"
 
-exec bash scripts/setup.sh
+bash scripts/setup.sh
+# The org is only usable for the CPQ work if the package can price a quote without a person.
+bash scripts/cpq/price-check.sh
