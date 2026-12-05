@@ -1,11 +1,11 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateCoverage } from "../../scripts/check-coverage.mjs";
+import { scratchFolder } from "../helpers/scratch.mjs";
 
 const fixturePath = fileURLToPath(
   new URL("../fixtures/test-result-codecoverage.json", import.meta.url)
@@ -73,7 +73,7 @@ describe("evaluateCoverage", () => {
 describe("check-coverage command", () => {
   const script = fileURLToPath(new URL("../../scripts/check-coverage.mjs", import.meta.url));
   const run = (classes, reportPath = fixturePath) => {
-    const directory = mkdtempSync(join(tmpdir(), "coverage-gate-"));
+    const directory = scratchFolder("coverage-gate-");
     const configPath = join(directory, "critical-classes.json");
     writeFileSync(configPath, JSON.stringify(config(...classes)));
     return spawnSync(process.execPath, [script, "--config", configPath, "--report", reportPath], {

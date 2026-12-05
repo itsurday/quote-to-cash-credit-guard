@@ -1,11 +1,11 @@
 // Runs scripts/setup.sh against a stand-in `sf` command, so no org is touched.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runScript, writeCommand } from "../helpers/bash.mjs";
+import { scratchFolder } from "../helpers/scratch.mjs";
 
 const script = fileURLToPath(new URL("../../scripts/setup.sh", import.meta.url));
 
@@ -60,7 +60,7 @@ function runSetup({
   seededQuotes = [],
   deployFailures = 0,
   deployError = "",
-  directory = mkdtempSync(join(tmpdir(), "setup-test-"))
+  directory = scratchFolder("setup-test-")
 } = {}) {
   const log = join(directory, "calls.log");
   writeCommand(join(directory, "sf"), FAKE_SF);

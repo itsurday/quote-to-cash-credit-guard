@@ -1,11 +1,11 @@
 // Runs scripts/verify-local.sh in a throwaway project with stand-in commands.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runScript, writeCommand } from "../helpers/bash.mjs";
+import { scratchFolder } from "../helpers/scratch.mjs";
 
 const source = fileURLToPath(new URL("../../scripts/verify-local.sh", import.meta.url));
 
@@ -32,7 +32,7 @@ echo "Matches demo.expected.json"
 const FAKE_ACCESS = 'console.log("Integration user access: as documented.");\n';
 
 function runVerify({ failing = "nothing", locale = "C.UTF-8" } = {}) {
-  const project = mkdtempSync(join(tmpdir(), "verify-test-"));
+  const project = scratchFolder("verify-test-");
   const commands = join(project, "bin");
   mkdirSync(join(project, "scripts"));
   mkdirSync(commands);
