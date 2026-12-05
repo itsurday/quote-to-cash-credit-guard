@@ -11,6 +11,7 @@ Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision ge
 | Lint and format check | `npm run lint && npm run format:check` |
 | Format | `npm run format` |
 | Scratch org: create or reuse, deploy | `bash scripts/setup.sh` |
+| CPQ scratch org: create or reuse, install the CPQ package, deploy | `bash scripts/setup-cpq.sh` |
 | Apex tests and coverage gate | `bash scripts/run-apex-tests.sh` |
 | Live check of the integration user | `node scripts/check-integration-access.mjs` |
 | Regenerate the synthetic data | `npm run generate-data` |
