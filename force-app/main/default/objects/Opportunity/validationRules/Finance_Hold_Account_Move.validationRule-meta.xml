@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Finance_Hold_Account_Move</fullName>
+    <active>true</active>
+    <description>Moving an opportunity would carry its quotes onto a held account without passing the quote gate (ADR 0014).</description>
+    <errorConditionFormula>AND(
+    ISCHANGED(AccountId),
+    ISPICKVAL(Account.Credit_Status__c, &quot;Hold&quot;)
+)</errorConditionFormula>
+    <errorDisplayField>AccountId</errorDisplayField>
+    <errorMessage>That account is on credit hold. An existing opportunity cannot be moved to it. Create a new opportunity on the account instead.</errorMessage>
+</ValidationRule>
