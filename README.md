@@ -18,7 +18,7 @@ sales before a quote goes out, and opens collections cases with service-level mi
 | REST intake: validation, idempotency, per-event answers, signal publish | Done ([contract](docs/api/ar-events.schema.json)) |
 | Event subscriber: ordered ledger, stale events, retries, credit status | Done ([ADR 0013](docs/adr/0013-subscriber-design.md)) |
 | Quote approval gate: credit fields on Quote, Finance approval, validation rules | Done ([ADR 0014](docs/adr/0014-quote-gate.md)) |
-| Collections cases and routing | Not built yet |
+| Collections cases: Flows, SLA milestones, queue, Omni-Channel, console | Done ([ADR 0015](docs/adr/0015-collections-cases.md)) |
 | Replay CLI, synthetic data, demo | Not built yet |
 
 ## Problem
@@ -40,10 +40,10 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 |---|---|---|
 | Apex: bulk-safe, async | [Intake service](force-app/main/default/classes/ArEventIntakeService.cls): 200 events cost one query, one insert, one publish. [Ledger service](force-app/main/default/classes/InvoiceLedgerService.cls): row locks, five queries and three writes per delivery, checkpoints and capped retries | Built |
 | SOQL/SOSL | [Selector classes](force-app/main/default/classes/selectors/) in user mode | Started |
-| Flows | Collections case create and close | Planned |
+| Flows | Record-triggered [create](force-app/main/default/flows/Collections_Case_On_Past_Due.flow-meta.xml) and [close](force-app/main/default/flows/Collections_Case_Close_On_Paid.flow-meta.xml) of collections cases, [tested from Apex](force-app/main/default/classes/tests/CollectionsFlowTest.cls) | Built |
 | Security and sharing model | [Who can see what](docs/security.md): private sharing, permission sets, sharing rules, `runAs` tests, live access check | Built |
 | Sales Cloud | [Quote gate](docs/adr/0014-quote-gate.md): cross-object formulas, [approval process](config/approval-process), validation rules, layouts; [tests as a sales rep](force-app/main/default/classes/tests/QuoteGateTest.cls) | Built |
-| Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
+| Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber; replay CLI next | Intake and subscriber built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
@@ -61,8 +61,9 @@ bash scripts/setup.sh      # creates or reuses one scratch org, deploys, assigns
 sf org open --target-org quote-to-cash-credit-guard
 ```
 
-The script deploys the source, gives you the `AR_Admin` and `Finance_Approver` permission sets,
-creates the API-only integration user, deploys the quote approval process with the holders of
+The script deploys the source (the queue first), gives you the `AR_Admin`, `Finance_Approver` and
+`Collections_Agent` permission sets, puts you in the collections team, creates the API-only
+integration user, deploys the quote approval process with the holders of
 `Finance_Approver` as approvers, makes the event subscriber run as the integration user, and deploys
 the OAuth app that user signs in with. The key pair is generated into
 `.secrets/` (never committed). There is no seed data yet. It is safe to run again.
@@ -116,6 +117,25 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
 4. In the Approval History list, choose Submit for Approval. Approve it (you also play Finance).
 5. Accept the quote. Change the discount: refused, because the approval no longer covers the quote.
 
+## Try a collections case
+
+1. Open the app **Collections Console**, open the Omni-Channel widget at the bottom left and choose
+   `Collections Available`.
+2. Create an account and a past-due invoice (or post an `INVOICE_PAST_DUE` event):
+
+   ```bash
+   account=$(sf data create record --target-org quote-to-cash-credit-guard --sobject Account \
+     --values "Name='Synthetic Buyer' AR_Customer_Id__c=C-200" --json |
+     node -pe 'JSON.parse(require("fs").readFileSync(0)).result.id')
+   sf data create record --target-org quote-to-cash-credit-guard --sobject Invoice__c \
+     --values "Invoice_Number__c=INV-2001 Account__c=$account Open_Balance__c=500 Status__c=Past_Due"
+   ```
+
+3. The case appears in the Omni-Channel inbox. Accept it. The Related tab shows both milestones with
+   their target dates; the details show the invoice and the entitlement.
+4. Set the invoice status to `Paid` (or post the payment). The case closes and both milestones show
+   a completion date.
+
 ## How to test
 
 Everything at once, against the project scratch org (create it first with `scripts/setup.sh`):
@@ -131,7 +151,7 @@ It prints one pass/fail table and keeps full logs in `test-results/verify/`. One
 npm test                        # Node tests
 npm run lint && npm run format:check
 bash scripts/run-apex-tests.sh  # Apex tests and the 90% gate on config/critical-classes.json
-node scripts/check-integration-access.mjs   # JWT sign-in, one event posted and applied
+node scripts/check-integration-access.mjs   # JWT sign-in, events applied, a case opened and closed
 sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools \
   --config-file code-analyzer.yml --severity-threshold 2
 ```

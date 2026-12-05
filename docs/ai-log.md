@@ -120,3 +120,20 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   could not edit. It now asserts the gate's own message.
 - **Checked:** tests written first (the Apex class did not compile without the fields), then run as a
   `System.runAs` sales rep in the scratch org. The Lightning pages were not clicked through.
+
+## 2026-12-05: Collections cases (Claude Code)
+
+- **Asked:** collections case Flows, an entitlement process with milestones, a queue and Omni-Channel
+  routing, with no Apex beyond tests.
+- **Changed from the spec:** the Flow names the queue as owner, because a Flow-created case does not
+  go through the assignment rule.
+- **Wrong guesses, refused by the org:** the routing model value, a business hours file without the
+  default entry, an entitlement process file name in lower case (it becomes the record's name), a
+  widget label, and an assignment rule deployed together with its new queue.
+- **Missed by the Apex tests:** they query in system mode, so nothing showed that no user could read
+  `Case.EntitlementId`. The live check as a real user did; the persona test now asserts it.
+- **Found in review:** a lock error inside a Flow reaches the ledger as a Flow error and would have
+  been recorded as `FAILED` instead of retried. Test first, then fixed.
+- **Checked:** tests written first, Apex tests in the scratch org, the live check with the integration
+  user, and one run in a headless browser: Available, case pushed, accepted, milestones visible.
+

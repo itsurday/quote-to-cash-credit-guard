@@ -1,8 +1,9 @@
 # Architecture
 
 This document describes the design from the approved spec. Built so far: the data model, the credit
-policy, the security model, the integration user, the REST intake and the event subscriber with the
-ledger and credit status, and the quote gate. The other components are built by later tickets.
+policy, the security model, the integration user, the REST intake, the event subscriber with the
+ledger and credit status, the quote gate and the collections cases. The replay CLI is built by a
+later ticket.
 
 ## Problem
 
@@ -30,8 +31,8 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
         |  checkpoint each event; retry on row-lock errors, at most 3 times, then FAILED
         v
  Invoice__c / Account changes
-        |-> Flow: invoice Past_Due -> Collections case + entitlement -> assignment rule
-        |        -> Collections queue -> Omni-Channel pushes to an available agent
+        |-> Flow: invoice Past_Due -> Collections case + entitlement, owned by the
+        |        Collections queue -> Omni-Channel pushes it to an available agent
         |-> Flow: invoice Paid -> close the case, complete the case milestones
         '-> Quote formula fields -> approval process entry criteria + validation rule
 ```
@@ -48,7 +49,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 | `ArEventValidator` | Apex | The event rules of `docs/api/ar-events.schema.json` |
 | `selectors/` | Apex | All SOQL, in user mode |
 | Quote formulas, approval process, validation rules | Configuration | Quote gate: Finance decides for Watch, Hold or a large discount; a Hold quote cannot be accepted or synced without it (ADR 0014) |
-| Flows, entitlement process, assignment rule, Omni-Channel | Configuration | Collections case lifecycle, SLA and routing |
+| Flows, entitlement process, queue, assignment rule, Omni-Channel, console app | Configuration | Collections case lifecycle, SLA and routing (ADR 0015) |
 
 ## Layers
 
@@ -106,7 +107,9 @@ An open balance of 0 always makes the invoice `Paid`. `Past_Due_Amount__c` is th
 balances of the past-due invoices. The status is `Hold` when the hold flag is set or that sum reaches
 the hold threshold, `Watch` when it reaches the watch threshold, otherwise `Good`.
 
-One delivery costs five queries and at most three writes, whatever its size.
+The ledger itself costs five queries and at most three writes per delivery, whatever its size. The
+collections Flows run inside the invoice write and add their own, also independent of the size: five
+queries and two writes when invoices go past due and need a new entitlement.
 
 The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, and the invoice's
 **absolute** open balance after the event. The design depends on this (ADR 0002).
@@ -124,6 +127,25 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 
 No Apex runs here; `QuoteGateTest` exercises it as a sales rep. See
 [ADR 0014](adr/0014-quote-gate.md).
+
+## Collections cases
+
+```
+ invoice becomes Past_Due, no open collections case
+   -> find or create the account's entitlement (process "Collections SLA")
+   -> case: record type Collections, owner = Collections queue, two milestones start
+   -> Omni-Channel: pending routing request -> pushed to an agent who is Available -> accepted
+ invoice becomes Paid
+   -> complete open milestones -> close the case
+```
+
+| Milestone | Target, in business time (09:00 to 17:00, Monday to Friday, America/Chicago) |
+|---|---|
+| First Contact | 4 hours; the agent completes it |
+| Resolution | 5 days (40 hours); completed when the invoice is paid |
+
+No Apex runs here; `CollectionsFlowTest` covers the paths, and the live access check proves them with
+the integration user on committed records. See [ADR 0015](adr/0015-collections-cases.md).
 
 ## Quality attributes
 
@@ -166,3 +188,4 @@ No Apex runs here; `QuoteGateTest` exercises it as a sales rep. See
 | [0012](adr/0012-intake-insert-and-all-or-nothing.md) | Intake inserts instead of upserting, and keeps a batch whole |
 | [0013](adr/0013-subscriber-design.md) | How the subscriber applies events, fails and retries |
 | [0014](adr/0014-quote-gate.md) | The quote gate is configuration |
+| [0015](adr/0015-collections-cases.md) | Collections cases are Flows, an entitlement process and queue routing |

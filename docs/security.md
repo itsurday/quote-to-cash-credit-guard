@@ -1,7 +1,7 @@
 # Security and sharing
 
-Status: data model, access, the REST intake, the event subscriber and the quote gate are built.
-Collections routing is not built yet; its access is added with it.
+Status: data model, access, the REST intake, the event subscriber, the quote gate and the collections
+cases are built.
 
 ## Org-wide defaults
 
@@ -20,7 +20,7 @@ Criteria sharing rules share every account that has an `AR_Customer_Id__c` with 
 | Group | Access to AR customer accounts | Members |
 |---|---|---|
 | `AR_Integration_Access` | Read and edit | The integration user, added by `setup.sh` |
-| `Collections_Account_Access` | Read | Collections agents, added by an admin |
+| `Collections_Account_Access` | Read | Collections agents, added by an admin (`setup.sh` adds you). The group is also the member of the `Collections` queue and receives the collections cases |
 | `Finance_Account_Access` | Read | Finance approvers, added by an admin |
 
 An owner-based sharing rule also lets `Finance_Account_Access` read every opportunity, and so every
@@ -44,8 +44,9 @@ All Data.
 | `Invoice__c` | - | R | R | R C E | R C E D |
 | `AR_Event__c` | - | - | - | R C E (own records) | R C E D |
 | `AR_Signal__e` | - | - | - | R C | From profile |
-| Case | From the rep's profile | R E (records: see open items) | - | - | From profile |
+| Case | From the rep's profile | R E (collections cases) | - | - (the Flow creates them, see below) | From profile |
 | `Case.Invoice__c` | - | R | - | - | R E |
+| `Case.EntitlementId`, `Entitlement` | From profile | R | - | - | `EntitlementId` R |
 | `Credit_Policy__mdt` | - | - | R | R | R |
 | Opportunity, Quote | From the rep's profile | - | R | - | From profile |
 | Quote credit and Finance approval fields | R | - | R | - | R |
@@ -139,6 +140,25 @@ Left open, and accepted:
 - A person who holds `Finance_Approver` can approve their own quote, and an administrator can approve
   any. In a new scratch org one person is rep, Finance and admin.
 
+## Collections cases
+
+Configuration only ([ADR 0015](adr/0015-collections-cases.md)). Cases are private. An agent reaches a
+collections case through the `Collections` queue while it waits there, and through the sharing rule
+`Collections_Cases` (read and edit, record type Collections) after someone takes it.
+`CollectionsFlowTest` proves that an agent in the group sees the case, its entitlement and its timers,
+and that a holder of the permission set outside the group sees nothing.
+
+The two Flows are record-triggered, so they run in system context: the integration user creates cases
+and entitlements and completes milestones through them **without any permission on those objects**.
+What a sender can influence is small: the case holds the account and invoice the ledger already
+accepted, and a subject built from the invoice number, which the intake validates.
+
+Left open, and accepted:
+
+- Anyone who may edit a case can give it the Collections record type, which shares it with the team.
+- An agent can complete a milestone or close a case while the invoice is still past due.
+- Omni-Channel presence follows the permission set; there is no separate supervisor role.
+
 ## Secrets
 
 The first run of `setup.sh` creates a key pair in `.secrets/` (ignored by Git). The private key never
@@ -172,8 +192,6 @@ collections and finance rules have the same shape but no live check yet.
   users who can read `AR_Event__c` see it.
 - An event the integration user cannot see, because an admin posted it, stays `ACCEPTED`
   ([ADR 0013](adr/0013-subscriber-design.md)).
-- No permission set or sharing rule yet decides which **cases** a collections agent sees. Cases are
-  private; the collections queue arrives with the Service Cloud work.
 - The integration user owns the events it creates and may edit them, including their status. There is
   no separate immutable audit log.
 - An admin can add anyone to the three groups. Group membership is not in source control.
