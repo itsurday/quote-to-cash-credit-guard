@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   adminCommand,
   findAccessProblems,
-  findIntakeProblems
+  findIntakeProblems,
+  findProcessingProblems
 } from "../../scripts/check-integration-access.mjs";
 
 const CREDIT = ["Credit_Hold__c", "Credit_Status__c", "Past_Due_Amount__c"];
@@ -52,6 +53,31 @@ describe("scripts/check-integration-access.mjs", () => {
     const access = asDesigned();
     access.account.fields[0].updateable = false;
     assert.match(findAccessProblems(access).join(), /Credit_Hold__c/);
+  });
+});
+
+describe("findProcessingProblems", () => {
+  const processed = () => ({
+    event: { Status__c: "APPLIED", Reason__c: null },
+    invoices: [{ Status__c: "Paid", CreatedBy: { Username: "integration@example.com" } }],
+    integrationUser: "integration@example.com"
+  });
+
+  test("accepts an applied event whose invoice the integration user created", () => {
+    assert.deepEqual(findProcessingProblems(processed()), []);
+  });
+
+  test("reports an event that was not applied, with the reason", () => {
+    const outcome = processed();
+    outcome.event = { Status__c: "FAILED", Reason__c: "PROCESSING_ERROR: boom" };
+    outcome.invoices = [];
+    assert.match(findProcessingProblems(outcome).join(), /FAILED.*boom.*invoice/);
+  });
+
+  test("reports a subscriber that runs as another user", () => {
+    const outcome = processed();
+    outcome.invoices[0].CreatedBy.Username = "autoproc@00d";
+    assert.match(findProcessingProblems(outcome).join(), /ran as autoproc@00d/);
   });
 });
 
