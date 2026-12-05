@@ -53,7 +53,7 @@ describe("scripts/verify-local.sh", () => {
   test("exits 0 and reports every check as passed", () => {
     const result = runVerify();
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.equal(result.stdout.match(/\| PASS \|/g).length, 7);
+    assert.equal(result.stdout.match(/\| PASS \|/g).length, 8);
     assert.match(result.stdout, /RESULT: PASS/);
   });
 
@@ -67,7 +67,7 @@ describe("scripts/verify-local.sh", () => {
     const result = runVerify({ failing: "format:check" });
     assert.equal(result.status, 1);
     assert.match(result.stdout, /\| Format check \| FAIL \|/);
-    assert.equal(result.stdout.match(/\| PASS \|/g).length, 6);
+    assert.equal(result.stdout.match(/\| PASS \|/g).length, 7);
     assert.match(result.stdout, /npm broke/);
     assert.match(result.stdout, /RESULT: FAIL/);
   });
@@ -77,6 +77,7 @@ describe("scripts/verify-local.sh", () => {
     assert.equal(result.status, 1);
     assert.match(result.stdout, /\| Apex tests and coverage gate \| SKIPPED \|/);
     assert.match(result.stdout, /\| Integration user access \| SKIPPED \|/);
+    assert.match(result.stdout, /\| Demo replay, twice \| SKIPPED \|/);
   });
 
   test("does not let setup create an org unless asked", () => {

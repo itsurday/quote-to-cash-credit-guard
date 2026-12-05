@@ -115,6 +115,9 @@ jobs:
       - name: Integration user signs in and has only its access
         run: node scripts/check-integration-access.mjs
 
+      - name: Demo replay, twice, matches the expected balances
+        run: bash scripts/check-demo.sh
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

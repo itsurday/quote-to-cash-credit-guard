@@ -12,7 +12,7 @@ allow_create="${ALLOW_CREATE:-false}"
 unset ALLOW_CREATE
 LOG_DIR="test-results/verify"
 # Lines worth showing even when a check passes: they say what it did and did not cover.
-NOTE_PATTERN='Nothing to deploy|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^Integration user access|^(ℹ|#) (tests|pass|fail) [0-9]+|^\| .*%'
+NOTE_PATTERN='Nothing to deploy|^(Does NOT match|Matches) [a-z.-]+json|No Apex tests yet|no critical classes|Found [0-9]+ .*violation|^Integration user access|^(ℹ|#) (tests|pass|fail) [0-9]+|^\| .*%'
 
 rm -rf "$LOG_DIR"
 mkdir -p "$LOG_DIR"
@@ -52,9 +52,12 @@ check "Scratch org setup and deploy" setup env ALLOW_CREATE="$allow_create" bash
 if [[ "$last_status" == "PASS" ]]; then
   check "Apex tests and coverage gate" apex bash scripts/run-apex-tests.sh
   check "Integration user access" access node scripts/check-integration-access.mjs
+  # Resets the synthetic demo records first.
+  check "Demo replay, twice" demo bash scripts/check-demo.sh
 else
   record "Apex tests and coverage gate" SKIPPED
   record "Integration user access" SKIPPED
+  record "Demo replay, twice" SKIPPED
 fi
 
 {
