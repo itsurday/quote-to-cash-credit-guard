@@ -33,7 +33,12 @@ case "$1 $2" in
       echo x >> "$FAKE_SF_LOG.full"
       if (( $(wc -l < "$FAKE_SF_LOG.full") <= FAKE_DEPLOY_FAILURES )); then echo "$FAKE_DEPLOY_ERROR"; exit 1; fi
     fi ;;
-  "apex run") [[ "$FAKE_APEX_FAILS" != "true" ]] ;;
+  "apex run")
+    [[ "$*" == *"cpq-quote.apex"* ]] && echo "1|USER_DEBUG|[1]|ERROR|CPQ_QUOTE_ID=a0z000000000001"
+    [[ "$FAKE_APEX_FAILS" != "true" ]] ;;
+  "api request")
+    line='{"record":{"SBQQ__Quantity__c":3,"SBQQ__ListPrice__c":100,"SBQQ__NetPrice__c":100}}'
+    echo "{\\"record\\":{\\"SBQQ__NetAmount__c\\":300},\\"lineItems\\":[$line]}" ;;
   "org assign")
     if [[ -n "$FAKE_ASSIGN_ERROR" ]]; then echo "$FAKE_ASSIGN_ERROR"; exit 1; fi ;;
   "org display") echo '{"status":0,"result":{"instanceUrl":"https://example.scratch.my.salesforce.com","accessToken":"SECRET-TOKEN"}}' ;;
@@ -102,7 +107,8 @@ function runSetup({
       FAKE_CPQ_INSTALLED: String(cpqInstalled),
       FAKE_INSTALL_FAILS: String(installFails),
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
-      SECRETS_DIR: join(directory, "secrets")
+      SECRETS_DIR: join(directory, "secrets"),
+      PRICE_CHECK_DIR: join(directory, "price-check")
     }
   });
   return { ...result, directory, calls: readFileSync(log, "utf8") };
@@ -376,6 +382,13 @@ describe("scripts/setup-cpq.sh", () => {
       order,
       order.toSorted((a, b) => a - b)
     );
+  });
+
+  test("ends by having CPQ calculate a quote", () => {
+    const { status, stderr, stdout, calls } = runCpq();
+    assert.equal(status, 0, stderr);
+    assert.match(stdout, /Net amount 300/);
+    assert.ok(calls.indexOf("QuoteCalculator") > calls.lastIndexOf("project deploy start"));
   });
 
   test("reuses an org that already has the package", () => {

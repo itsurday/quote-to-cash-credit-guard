@@ -39,6 +39,15 @@ describe("documents", () => {
     assert.doesNotMatch(readme, /Not built yet/);
   });
 
+  test("ADR 0003 records whether price calculation runs without a person", () => {
+    const adr = read("docs/adr/0003-cpq-real-package-or-nothing.md");
+    assert.ok(
+      headings("docs/adr/0003-cpq-real-package-or-nothing.md").includes("Week 2: price calculation")
+    );
+    assert.match(adr, /Outcome: \*\*\([abc]\)\*\*/);
+    assert.doesNotMatch(read("README.md"), /Price calculation has not been tested/);
+  });
+
   test("every relative link points at a file that exists", () => {
     const dead = [];
     for (const path of documents) {
