@@ -11,6 +11,8 @@
 #   ALLOW_CREATE   false: only reuse an org   (default: true)
 #   SECRETS_DIR    key and connection details (default: .secrets, ignored by Git)
 #   SHARING_PAUSE_SECONDS  wait before deploying again while sharing is recalculated (default: 30)
+#   SCRATCH_DEF    definition of a new org    (default: config/project-scratch-def.json)
+#   AFTER_ORG_SCRIPT  script to run, with ORG_ALIAS, once the org exists and before the deploy
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -21,6 +23,8 @@ DURATION_DAYS="${DURATION_DAYS:-7}"
 SET_DEFAULT="${SET_DEFAULT:-true}"
 ALLOW_CREATE="${ALLOW_CREATE:-true}"
 SECRETS_DIR="${SECRETS_DIR:-.secrets}"
+SCRATCH_DEF="${SCRATCH_DEF:-config/project-scratch-def.json}"
+AFTER_ORG_SCRIPT="${AFTER_ORG_SCRIPT:-}"
 MIN_REMAINING=3
 SHARING_PAUSE_SECONDS="${SHARING_PAUSE_SECONDS:-30}"
 SHARING_ATTEMPTS=10
@@ -99,7 +103,7 @@ create_org() {
   fi
   sf org create scratch \
     --target-dev-hub "$DEV_HUB" \
-    --definition-file config/project-scratch-def.json \
+    --definition-file "$SCRATCH_DEF" \
     --alias "$ORG_ALIAS" \
     --duration-days "$DURATION_DAYS" \
     --wait 15 \
@@ -301,6 +305,9 @@ elif alias_is_taken; then
   stop_on_silent_org
 else
   create_org
+fi
+if [[ -n "$AFTER_ORG_SCRIPT" ]]; then
+  ORG_ALIAS="$ORG_ALIAS" bash "$AFTER_ORG_SCRIPT"
 fi
 deploy_source
 assign_permission_sets

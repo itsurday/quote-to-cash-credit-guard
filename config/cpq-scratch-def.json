@@ -1,9 +1,11 @@
 {
-  "orgName": "Credit Guard CPQ Spike",
+  "orgName": "Credit Guard CPQ",
   "edition": "Developer",
-  "features": ["CPQ"],
+  "features": ["Entitlements", "CPQ"],
   "settings": {
     "lightningExperienceSettings": { "enableS1DesktopEnabled": true },
-    "quoteSettings": { "enableQuote": true }
+    "quoteSettings": { "enableQuote": true },
+    "omniChannelSettings": { "enableOmniChannel": true },
+    "entitlementSettings": { "enableEntitlements": true }
   }
 }

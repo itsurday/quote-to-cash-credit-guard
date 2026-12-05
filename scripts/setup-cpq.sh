@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# One command to a separate scratch org with the CPQ package and the whole project (ADR 0003):
+#   bash scripts/setup-cpq.sh
+# It is scripts/setup.sh with another org and definition, plus the package step before the deploy.
+# The main org stays CPQ-free and stays the default org.
+#
+# Settings (environment variables):
+#   CPQ_ORG_ALIAS  alias of the CPQ scratch org (default: qtc-cpq)
+#   DEV_HUB, DURATION_DAYS, ALLOW_CREATE: as in scripts/setup.sh
+# ORG_ALIAS is deliberately not read, so a caller's setting for the main org cannot reach this one.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+export ORG_ALIAS="${CPQ_ORG_ALIAS:-qtc-cpq}"
+export SCRATCH_DEF=config/cpq-scratch-def.json
+export AFTER_ORG_SCRIPT=scripts/cpq/install-package.sh
+export SET_DEFAULT=false
+# The key pair and connection details belong to one org each.
+export SECRETS_DIR="${SECRETS_DIR:-.secrets/cpq}"
+
+exec bash scripts/setup.sh
