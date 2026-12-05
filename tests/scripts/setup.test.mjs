@@ -28,6 +28,11 @@ case "$1 $2" in
     else
       [[ "$FAKE_ORG_ANSWERS" == "true" ]]
     fi ;;
+  "project deploy")
+    if [[ "$*" == *"--source-dir force-app --wait"* ]]; then
+      echo x >> "$FAKE_SF_LOG.full"
+      if (( $(wc -l < "$FAKE_SF_LOG.full") <= FAKE_DEPLOY_FAILURES )); then echo "$FAKE_DEPLOY_ERROR"; exit 1; fi
+    fi ;;
   "apex run") [[ "$FAKE_APEX_FAILS" != "true" ]] ;;
   "org assign")
     if [[ -n "$FAKE_ASSIGN_ERROR" ]]; then echo "$FAKE_ASSIGN_ERROR"; exit 1; fi ;;
@@ -53,6 +58,8 @@ function runSetup({
   slaProcesses = [],
   seededAccounts = [],
   seededQuotes = [],
+  deployFailures = 0,
+  deployError = "",
   directory = mkdtempSync(join(tmpdir(), "setup-test-"))
 } = {}) {
   const log = join(directory, "calls.log");
@@ -76,6 +83,9 @@ function runSetup({
       FAKE_SLA_PROCESSES: JSON.stringify(slaProcesses),
       FAKE_SEEDED_ACCOUNTS: JSON.stringify(seededAccounts),
       FAKE_SEEDED_QUOTES: JSON.stringify(seededQuotes),
+      FAKE_DEPLOY_FAILURES: String(deployFailures),
+      FAKE_DEPLOY_ERROR: deployError,
+      SHARING_PAUSE_SECONDS: "0",
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets")
     }
@@ -134,6 +144,32 @@ describe("scripts/setup.sh", () => {
     assert.match(deploys[0], /--source-dir force-app\/main\/default\/queues/);
     assert.doesNotMatch(deploys[0], /--source-dir force-app( |$)/);
     assert.match(deploys[1], /--source-dir force-app /);
+  });
+
+  // A new org can still be recalculating sharing when the sharing rules arrive.
+  const BUSY = "Opportunity.Opportunities_Finance: sharing operation already in progress";
+  const fullDeploys = (calls) => calls.match(/--source-dir force-app --wait/g)?.length ?? 0;
+
+  test("deploys again while the org is still recalculating sharing", () => {
+    const result = runSetup({ answers: true, deployFailures: 2, deployError: BUSY });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fullDeploys(result.calls), 3);
+    assert.match(result.stdout, /still recalculating sharing/);
+  });
+
+  test("gives up when sharing stays busy, and shows the error", () => {
+    const result = runSetup({ answers: true, deployFailures: 99, deployError: BUSY });
+    assert.equal(result.status, 1);
+    assert.equal(fullDeploys(result.calls), 10);
+    assert.match(result.stdout, /sharing operation already in progress/);
+    assert.doesNotMatch(result.calls, /org assign permset/);
+  });
+
+  test("does not repeat a deploy that fails for another reason", () => {
+    const result = runSetup({ answers: true, deployFailures: 1, deployError: "Invalid type" });
+    assert.equal(result.status, 1);
+    assert.equal(fullDeploys(result.calls), 1);
+    assert.match(result.stdout, /Invalid type/);
   });
 
   // Once a case or entitlement has used an SLA process, the platform refuses to update it.
