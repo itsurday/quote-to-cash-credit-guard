@@ -34,7 +34,7 @@ How the project maps to the job requirements.
 | Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
-| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
+| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install and headless price calculation proven; configuration not built |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Built |
 | Explaining trade-offs to non-technical leaders | [One-pager](docs/one-pager.md), [demo script](docs/demo.md) | Built |
 | LWC | Credit panel | Week 2, not built |
@@ -234,9 +234,16 @@ all settings without error on 2026-12-03, and `Quote`, `Entitlement`, `SlaProces
 
 ## CPQ status
 
-Spike result: PASS. The real Salesforce CPQ package (262.4) installed in a scratch org from this Dev
-Hub. Price calculation has not been tested. No CPQ configuration exists yet, and there is no
-imitation pricing engine. Evidence and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
+The real Salesforce CPQ package (262.4) runs in a separate scratch org, built by one command:
+
+```bash
+bash scripts/setup-cpq.sh      # org qtc-cpq: CPQ package, the whole project, then a price check
+```
+
+It ends by having CPQ calculate a synthetic quote through its Quote API, with no browser step (3 units
+at 100, net amount 300). The quote line editor was not tried. No CPQ price rules, bundles or golden
+quotes exist yet, and there is no imitation pricing engine. The main org stays free of CPQ. Evidence
+and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
 
 ## Architecture and decisions
 

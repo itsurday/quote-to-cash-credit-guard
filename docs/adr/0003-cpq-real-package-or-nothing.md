@@ -56,15 +56,78 @@ There were no errors. The only warning was about future capitalisation of record
 
 ### Not checked
 
-- **Price calculation.** A community guide says the package's calculation service must be authorised
+- **Price calculation** (answered below, under "Week 2: price calculation"). A community guide says the package's calculation service must be authorised
   once in the browser (Installed Packages, Configure, Pricing and Calculation). A golden-quote check
   that runs in CI depends on how that works without a person. Test this first in week 2.
 - Advanced Approvals was not installed.
 
 The spike org was deleted straight afterwards.
 
+## Week 2: price calculation
+
+Outcome: **(a)**. The CPQ Quote API prices a quote through Apex REST on a new scratch org. Nobody
+opened a browser, and the calculation service was never authorised. Checked on 2026-12-05 with
+package 262.4.0.1. Time used: about half an hour of the one-session box.
+
+### How to repeat it
+
+```bash
+bash scripts/setup-cpq.sh                       # org qtc-cpq: package, access, project, then the check
+ORG_ALIAS=qtc-cpq bash scripts/cpq/price-check.sh   # the check alone
+```
+
+The check ([`price-check.sh`](../../scripts/cpq/price-check.sh)) creates one synthetic product, quote
+and quote line with [anonymous Apex](../../scripts/apex/cpq-quote.apex), then makes two calls:
+
+```bash
+sf api request rest "services/apexrest/SBQQ/ServiceRouter?reader=SBQQ.QuoteAPI.QuoteReader&uid=<quote id>"   --target-org qtc-cpq
+sf api request rest "services/apexrest/SBQQ/ServiceRouter?loader=SBQQ.QuoteAPI.QuoteCalculator"   --method PATCH --header "Content-Type:application/json" --body @calculate.json --target-org qtc-cpq
+```
+
+`calculate.json` is `{"context": "<the string form of {\"quote\": <the model that was read>}>"}`.
+
+### Evidence
+
+One product at list price 100, one line, quantity 3.
+
+| Step | Line list price | Line net price | Quote net amount |
+|---|---|---|---|
+| Right after the Apex insert | empty | empty | 0 |
+| Answer of `QuoteCalculator` | 100 | 100 | **300** |
+| Same, with `SBQQ__Discount__c` = 10 put on the line that was read | 100 | **90** | **270** |
+| Stored record after posting that answer to `SBQQ.QuoteAPI.QuoteSaver` | 100 | 90 | 270 |
+
+The save is `POST services/apexrest/SBQQ/ServiceRouter` with
+`{"saver": "SBQQ.QuoteAPI.QuoteSaver", "model": "<the string form of the calculated model>"}`. It was
+tried by hand once; the repeatable check does not save.
+
+Seen as well: the package also priced the new quote by itself a little later
+(`QueueableCalculatorService` jobs completed, stored net amount 300), again with no authorisation.
+
+### Names and sources
+
+`SBQQ.ServiceRouter`, `SBQQ.QuoteAPI.QuoteReader`, `QuoteCalculator` and `QuoteSaver` are the names in
+the CPQ developer guide
+([Calculate Quote API](https://developer.salesforce.com/docs/revenue/cpq-developer-guide/guide/cpq-quote-api-calculate-final.html)).
+That site refused automated fetching, so the guide was seen only as search result text. The context
+shape was read in Salesforce Labs'
+[CPQAPI.cls](https://github.com/SalesforceLabs/CPQB2BConnector/blob/master/classes/CPQAPI.cls). The
+real check is the table above.
+
+### Not checked
+
+- The quote line editor and other browser screens. They may still ask for the authorisation.
+- Price rules, discount schedules and bundles. Only list price and a line discount were calculated.
+- Large quotes, where the package splits the calculation.
+
+Options (b), a headless browser step to authorise the service, and (c) were not needed.
+
 ## Consequences
 
-- Week 2 may add the CPQ bundle, price rule, discount schedule and golden-quote check.
+- Week 2 may add the CPQ bundle, price rule, discount schedule and golden-quote check. The check can
+  run headless: read, calculate and compare through the Quote API. It must not rely on the package's
+  background calculation, whose timing it does not control.
+- The CPQ org is separate (`qtc-cpq`, [`setup-cpq.sh`](../../scripts/setup-cpq.sh)). It is the project
+  setup with the CPQ definition and a package step before the deploy.
 - Week 1 does not depend on CPQ. The main scratch definition does not include the feature.
 - The CPQ evidence is real or absent, never faked.

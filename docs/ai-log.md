@@ -180,6 +180,16 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   a real metadata error still stops at once.
 - **Checked:** failing tests with a stand-in `sf` command first, then a new scratch org.
 
+## 2026-12-05: CPQ price calculation (Claude Code)
+
+- **Rejected:** planning around a community guide that says the calculation service must first be
+  authorised in a browser. A probe on a new org showed that the Quote API calculates without it, so
+  no browser automation was written.
+- **Checked, not trusted:** the API names came from search text and a Salesforce Labs sample, because
+  the developer guide refused automated fetching. A real org returned the prices; a 10% line discount
+  changed them as expected.
+- **Limit stated:** nothing is claimed about the quote line editor, price rules or bundles.
+
 ## 2026-12-05: Demo walk on a new org (Claude Code)
 
 - **Found by the walk, missed by the tests:** a payment closed a case that was waiting in the queue,
