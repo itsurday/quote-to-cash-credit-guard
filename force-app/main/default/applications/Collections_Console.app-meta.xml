@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Where a collections agent takes cases from Omni-Channel.</description>
+    <formFactors>Large</formFactors>
+    <label>Collections Console</label>
+    <navType>Console</navType>
+    <tabs>standard-Case</tabs>
+    <tabs>standard-Account</tabs>
+    <uiType>Lightning</uiType>
+    <utilityBar>Collections_Console_UtilityBar</utilityBar>
+</CustomApplication>

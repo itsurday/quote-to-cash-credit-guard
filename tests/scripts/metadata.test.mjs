@@ -389,3 +389,23 @@ describe("collections", () => {
     assert.equal(value(rule, "value"), "Collections");
   });
 });
+
+describe("the collections agent's screen", () => {
+  test("the console app carries the Omni-Channel widget and the agent may open it", () => {
+    const app = read("applications/Collections_Console.app-meta.xml");
+    assert.equal(value(app, "utilityBar"), "Collections_Console_UtilityBar");
+    const bar = read("flexipages/Collections_Console_UtilityBar.flexipage-meta.xml");
+    assert.equal(value(bar, "componentName"), "runtime_service_omnichannel:omniWidget");
+    const visible = blocks(permissionSet("Collections_Agent"), "applicationVisibilities").map(
+      (block) => value(block, "application")
+    );
+    assert.deepEqual(visible, ["Collections_Console"]);
+  });
+
+  test("the case layout shows the invoice, the entitlement and the milestones", () => {
+    const layout = read("layouts/Case-Case Layout.layout-meta.xml");
+    const fields = blocks(layout, "field");
+    for (const name of ["Invoice__c", "EntitlementId"]) assert.ok(fields.includes(name), name);
+    assert.ok(blocks(layout, "relatedList").includes("RelatedCaseMilestoneList"));
+  });
+});

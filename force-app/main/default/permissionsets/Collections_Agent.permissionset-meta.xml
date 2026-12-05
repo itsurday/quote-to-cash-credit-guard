@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>Collections_Console</application>
+        <visible>true</visible>
+    </applicationVisibilities>
     <description>Reads credit data and invoices, works collections cases and takes them through Omni-Channel.</description>
     <fieldPermissions>
         <editable>false</editable>
