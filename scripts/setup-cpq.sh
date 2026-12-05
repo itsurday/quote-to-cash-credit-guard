@@ -6,9 +6,11 @@
 # The main org stays CPQ-free and stays the default org.
 #
 # Settings (environment variables):
-#   CPQ_ORG_ALIAS  alias of the CPQ scratch org (default: qtc-cpq)
+#   CPQ_ORG_ALIAS    alias of the CPQ scratch org (default: qtc-cpq)
+#   CPQ_SECRETS_DIR  its key and connection details (default: .secrets/cpq, ignored by Git)
 #   DEV_HUB, DURATION_DAYS, ALLOW_CREATE: as in scripts/setup.sh
-# ORG_ALIAS is deliberately not read, so a caller's setting for the main org cannot reach this one.
+# ORG_ALIAS and SECRETS_DIR are deliberately not read, so a caller's settings for the main org cannot
+# reach this one.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -18,7 +20,7 @@ export SCRATCH_DEF=config/cpq-scratch-def.json
 export AFTER_ORG_SCRIPT=scripts/cpq/install-package.sh
 export SET_DEFAULT=false
 # The key pair and connection details belong to one org each.
-export SECRETS_DIR="${SECRETS_DIR:-.secrets/cpq}"
+export SECRETS_DIR="${CPQ_SECRETS_DIR:-.secrets/cpq}"
 
 bash scripts/setup.sh
 # The org is only usable for the CPQ work if the package can price a quote without a person.
