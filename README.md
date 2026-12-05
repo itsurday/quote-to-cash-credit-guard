@@ -56,7 +56,7 @@ sf org open --target-org quote-to-cash-credit-guard
 ```
 
 The script deploys the source (the queue first; an SLA process that is already there is left as it
-is; while a new org is still recalculating sharing it waits and deploys again), gives you the `AR_Admin`, `Finance_Approver` and
+is; the sharing rules last and on their own, waiting while a new org recalculates sharing), gives you the `AR_Admin`, `Finance_Approver` and
 `Collections_Agent` permission sets, puts you in the collections team, creates the API-only
 integration user, deploys the quote approval process with the holders of
 `Finance_Approver` as approvers, makes the event subscriber run as the integration user, and deploys

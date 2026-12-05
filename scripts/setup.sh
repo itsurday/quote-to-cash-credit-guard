@@ -118,21 +118,26 @@ deploy_source() {
   done
   sf project deploy start --target-org "$ORG_ALIAS" "${queue_flags[@]}" --wait 30
 
-  local source_flags=(--source-dir force-app)
+  # Every other folder, then the sharing rules. The SLA process is left out once the org has it.
+  local skip_sla=false source_flags=()
   if sla_process_exists; then
     echo "The Collections SLA process is already in the org: it is not redeployed (ADR 0015)."
-    source_flags=()
-    for folder in force-app/main/default/*/; do
-      folder="${folder%/}"
-      [[ "$folder" == */entitlementProcesses ]] || source_flags+=(--source-dir "$folder")
-    done
+    skip_sla=true
   fi
-  deploy_when_sharing_is_free "${source_flags[@]}"
+  for folder in force-app/main/default/*/; do
+    folder="${folder%/}"
+    [[ "$folder" == */sharingRules ]] && continue
+    [[ "$skip_sla" == "true" && "$folder" == */entitlementProcesses ]] && continue
+    source_flags+=(--source-dir "$folder")
+  done
+  sf project deploy start --target-org "$ORG_ALIAS" "${source_flags[@]}" --wait 30
+  deploy_when_sharing_is_free --source-dir force-app/main/default/sharingRules
 }
 
-# A new org is still recalculating sharing after the groups and private defaults arrive, and refuses
-# a sharing rule until it has finished. The deploy rolls back as a whole, so it is safe to repeat.
-# Every other failure stops the script at once.
+# The deployment that makes accounts private starts a sharing recalculation, and the platform refuses
+# a sharing rule until it has finished. So the rules are deployed last and on their own: a failed
+# deployment that also held the private defaults would roll them back and start over. Every other
+# failure stops the script at once.
 deploy_when_sharing_is_free() {
   local attempt output
   for ((attempt = 1; attempt <= SHARING_ATTEMPTS; attempt++)); do

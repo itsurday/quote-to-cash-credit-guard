@@ -173,6 +173,9 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Wrong claim, caught by the definition-of-done run:** `setup.sh` was described as one command from
   nothing, but since the quote gate it had only run against an org that already existed. On a new
   org Salesforce refused the opportunity sharing rule while it was still recalculating sharing.
+- **Wrong first fix:** repeating the whole deploy. All its stand-in tests passed, but on a new org
+  all ten attempts failed: each one made accounts private again, started a new recalculation and
+  rolled back. The sharing rules now deploy last and on their own, and only that step is repeated.
 - **Rejected:** deploying again after any failure. Only that message is retried, ten times at most;
   a real metadata error still stops at once.
 - **Checked:** failing tests with a stand-in `sf` command first, then a new scratch org.
