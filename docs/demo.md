@@ -8,6 +8,7 @@ Run these once, a few minutes before. They are not part of the three minutes.
 
 ```bash
 bash scripts/setup.sh
+bash scripts/verify-local.sh   # takes several minutes; keeps its logs in test-results/verify/
 sf apex run --file scripts/apex/reset-demo.apex --target-org quote-to-cash-credit-guard
 ```
 
@@ -17,7 +18,7 @@ Open these in advance:
 - [one-pager.md](one-pager.md), [ai-log.md](ai-log.md), [ADR 0003](adr/0003-cpq-real-package-or-nothing.md).
 - The org, in the Collections Console app, with the Omni-Channel widget closed:
   `sf org open --target-org quote-to-cash-credit-guard`
-- The GitHub Actions page of the repository.
+- The result of the local verification run (command 6), ready in a second terminal.
 
 ## Script
 
@@ -27,7 +28,7 @@ Open these in advance:
 | 0:20–1:00 | Replay the demo twice (commands 1) | "372 events with repeats, reordering and two unknown customers. First run: accepted, duplicates, stale and rejected, each with a reason. Second run: all duplicates, and the same balances. The command compares the org with an expected file." |
 | 1:00–1:30 | Run command 2. Open account AR-D001 (command 3), then its quote **Demo quote - 20% discount**. Set the status to `Accepted` and save. Then Submit for Approval | "The account is on Hold with 12,500 past due. Accepting is refused. Submitting routes to Finance. A sales rep cannot edit the credit fields; tests run as that rep." |
 | 1:30–2:15 | Open the account's collections case: milestones. In the Omni-Channel widget choose `Collections Available`, accept the pushed case. Run command 4 and refresh the AR-D001 case | "A Flow opened the case with a first-contact and a resolution target. Omni-Channel pushes queued work to the agent. The payment arrives: the case closes and the milestones complete. No Apex here." |
-| 2:15–2:40 | Show the AR Integration Health report (command 5), then the verification table and the GitHub Actions runs | "Nothing fails silently. The gate wants 90% coverage on each critical class. GitHub showed a red run on a deliberate SOQL injection; the full pipeline runs locally for now." |
+| 2:15–2:40 | Show the AR Integration Health report (command 5), then the verification table and the coverage table of the local run (command 6) | "Nothing fails silently. The gate wants 90% coverage on each critical class. This is the full pipeline run on this machine; GitHub CI stays off until the repository is public. In a pull request on 2026-12-04, GitHub failed a deliberate SOQL injection." |
 | 2:40–3:00 | Show two entries of the AI log and the CPQ spike result | "I rejected the specified upsert because a duplicate overwrote the stored event. The real CPQ package installs; I have not configured it, and I did not imitate it." |
 
 ## Commands
@@ -65,17 +66,26 @@ Open these in advance:
 
    The list views **Needs Attention** and **Stale** are on the **AR Events** tab.
 
+6. Show the result of the local verification run and its coverage table:
+
+   ```bash
+   cat test-results/verify/summary.md
+   grep -A 12 "| Class | Coverage | Result |" test-results/verify/apex.log
+   ```
+
 ## What to expect
 
 | Step | Result |
 |---|---|
 | First replay | 336 `ACCEPTED`, 34 `DUPLICATE`, 2 `REJECTED`; 17 stored events end `STALE`; matches `fixtures/demo.expected.json` |
 | Second replay | 0 `ACCEPTED`, 370 `DUPLICATE`, 2 `REJECTED`; the same balances |
-| Health report | `APPLIED` 319, `STALE` 17, `REJECTED` 2 (rejected events of a second run are recorded again) |
-| Payment | The case of invoice INV-D0001 closes and both milestones show a completion date |
+| Health report | `APPLIED` 319, `STALE` 17, `REJECTED` 2 (the second run adds no rows: the same bad payload lands on the same row) |
+| Payment | The case of invoice INV-D0001 closes and both milestones show a completion date. If nobody had taken it, its owner becomes `Collections Settled` |
 
 ## Notes
 
+- A reset deletes the demo cases. Close case tabs left open in the console, or they show that the
+  record cannot be found.
 - Omni-Channel pushes the oldest waiting case, which need not be the AR-D001 one. Show AR-D001's case
   from the account.
 - After command 4, `demo.json` no longer matches. Reset before the next demo.
