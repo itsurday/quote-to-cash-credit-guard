@@ -17,6 +17,10 @@ case "$1 $2" in
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SLA_PROCESSES}}"
     elif [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SUBSCRIBERS}}"
+    elif [[ "$*" == *"FROM Quote"* ]]; then
+      echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SEEDED_QUOTES}}"
+    elif [[ "$*" == *"FROM Account"* ]]; then
+      echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SEEDED_ACCOUNTS}}"
     elif [[ "$*" == *"FROM PermissionSetAssignment"* ]]; then
       echo '{"status":0,"result":{"records":[{"Assignee":{"Username":"finance@example.com"}}]}}'
     elif [[ "$*" == *"FROM User"* ]]; then
@@ -47,6 +51,8 @@ function runSetup({
   assignError = "",
   subscribers = [],
   slaProcesses = [],
+  seededAccounts = [],
+  seededQuotes = [],
   directory = mkdtempSync(join(tmpdir(), "setup-test-"))
 } = {}) {
   const log = join(directory, "calls.log");
@@ -68,6 +74,8 @@ function runSetup({
       FAKE_ASSIGN_ERROR: assignError,
       FAKE_SUBSCRIBERS: JSON.stringify(subscribers),
       FAKE_SLA_PROCESSES: JSON.stringify(slaProcesses),
+      FAKE_SEEDED_ACCOUNTS: JSON.stringify(seededAccounts),
+      FAKE_SEEDED_QUOTES: JSON.stringify(seededQuotes),
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets")
     }
@@ -234,5 +242,34 @@ describe("scripts/setup.sh", () => {
     const { status, calls } = runSetup({ answers: true, apexFails: true });
     assert.notEqual(status, 0);
     assert.doesNotMatch(calls, /--metadata-dir/);
+  });
+
+  test("loads the seed data with the import plan, after the access it needs", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const assigned = calls.indexOf("org assign permset --name AR_Admin");
+    const imported = calls.indexOf(
+      "data import tree --plan data/plan.json --target-org test-alias"
+    );
+    assert.ok(assigned >= 0 && imported > assigned, calls);
+  });
+
+  test("does not load the seed data twice", () => {
+    const { status, stderr, stdout, calls } = runSetup({
+      answers: true,
+      seededAccounts: [{ Id: "001" }],
+      seededQuotes: [{ Id: "0Q0" }]
+    });
+    assert.equal(status, 0, stderr);
+    assert.match(stdout, /already loaded/);
+    assert.doesNotMatch(calls, /data import tree/);
+  });
+
+  // Each file of the plan is its own request, so a failed run can leave the parents behind.
+  test("stops, and says what to do, when only part of the seed data is there", () => {
+    const { status, stderr, calls } = runSetup({ answers: true, seededAccounts: [{ Id: "001" }] });
+    assert.equal(status, 1);
+    assert.match(stderr, /partly loaded/);
+    assert.doesNotMatch(calls, /data import tree/);
   });
 });
