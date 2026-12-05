@@ -22,9 +22,10 @@ ALLOW_CREATE="${ALLOW_CREATE:-true}"
 SECRETS_DIR="${SECRETS_DIR:-.secrets}"
 MIN_REMAINING=3
 
-# Assigned to the user who runs this script. The integration user gets its own set below; the
-# persona sets are for the people who play those roles.
-PERMISSION_SETS=(AR_Admin)
+# Assigned to the user who runs this script. A new org has no other person to approve quotes, so
+# this user also plays Finance. The integration user gets its own set below; the other persona sets
+# are for the people who play those roles.
+PERMISSION_SETS=(AR_Admin Finance_Approver)
 
 KEY_FILE="$SECRETS_DIR/ar-integration.key"
 CERT_FILE="$SECRETS_DIR/ar-integration.crt"
@@ -165,6 +166,17 @@ configure_event_subscriber() {
   fi
 }
 
+# A Quote has no approval queue, so the approvers are named: whoever holds Finance_Approver now.
+# Run this script again after granting or removing that set.
+configure_approval_process() {
+  step "Naming the Finance approvers"
+  sf data query --target-org "$ORG_ALIAS" --json --query \
+    "SELECT Assignee.Username FROM PermissionSetAssignment WHERE PermissionSet.Name = 'Finance_Approver' AND Assignee.IsActive = true ORDER BY Assignee.Username" \
+    >"$WORK_DIR/approvers.json"
+  node scripts/approval-process.mjs "$WORK_DIR/approvers.json" "$WORK_DIR/approval"
+  sf project deploy start --target-org "$ORG_ALIAS" --metadata-dir "$WORK_DIR/approval" --wait 30
+}
+
 # The private key stays on this machine. Only the certificate goes to the org.
 ensure_key_pair() {
   if [[ -f "$KEY_FILE" && -f "$CERT_FILE" ]]; then
@@ -211,6 +223,7 @@ deploy_source
 assign_permission_sets
 create_integration_user
 make_work_dir
+configure_approval_process
 configure_event_subscriber
 deploy_oauth_app
 load_data

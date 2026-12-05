@@ -59,9 +59,15 @@ describe("injectApprovers", () => {
 describe("the committed approval process", () => {
   test("is active and enters only for a quote that needs a new decision", () => {
     assert.match(template(), /<active>true<\/active>/);
-    assert.match(
-      template(),
-      /<formula>AND\(Needs_Finance_Approval__c, NOT\(Finance_Approval_Current__c\)\)<\/formula>/
+    // Criteria items, because an entry formula may not reach a field that reads custom metadata.
+    const criteria = [
+      ...template().matchAll(
+        /<field>Quote\.(\w+)<\/field>\s*<operation>equals<\/operation>\s*<value>(\w+)<\/value>/g
+      )
+    ];
+    assert.deepEqual(
+      criteria.map((match) => `${match[1]}=${match[2]}`),
+      ["Needs_Finance_Approval__c=True", "Finance_Approval_Current__c=False"]
     );
   });
 

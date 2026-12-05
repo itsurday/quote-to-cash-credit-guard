@@ -161,7 +161,8 @@ private class SecurityModelTest {
 
     @IsTest
     static void financeApproverReadsCreditDataButChangesNothing() {
-        assertReadOnly(PLATFORM_PROFILE, 'Finance_Approver', 'Finance_Account_Access', 'C-107');
+        // Reading quotes needs a licence that has them.
+        assertReadOnly(SALESFORCE_PROFILE, 'Finance_Approver', 'Finance_Account_Access', 'C-107');
     }
 
     @IsTest

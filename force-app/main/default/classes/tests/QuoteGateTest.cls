@@ -354,6 +354,8 @@ private class QuoteGateTest {
             Pricebook2Id = Test.getStandardPricebookId()
         );
         insert as system opportunity;
+        // A test starts with the standard price book inactive, and a quote on it cannot be synced.
+        update as system new Pricebook2(Id = Test.getStandardPricebookId(), IsActive = true);
         Product2 product = new Product2(Name = 'Synthetic Ad Package', IsActive = true);
         insert as system product;
         PricebookEntry entry = new PricebookEntry(

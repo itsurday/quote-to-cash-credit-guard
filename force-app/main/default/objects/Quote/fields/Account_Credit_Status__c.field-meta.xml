@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Account_Credit_Status__c</fullName>
+    <description>The credit status of the quoted account, as it is now.</description>
+    <formula>TEXT(Opportunity.Account.Credit_Status__c)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Account Credit Status</label>
+    <type>Text</type>
+</CustomField>
