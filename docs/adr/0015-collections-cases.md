@@ -60,6 +60,9 @@ swallowed an error would leave a past-due invoice with no case and nobody told.
   entitlement, get one entitlement each. Both follow the same process.
 - An agent completes First Contact by hand on the case. Nothing detects a contact.
 - A case stays open when its invoice goes back to `Open`; only payment closes it.
+- The platform refuses to update an SLA process once a case or entitlement has used it, deleted ones
+  included. `setup.sh` therefore deploys the process only to an org that does not have it, and says
+  when it skips it. Changing a used process takes entitlement versioning (not enabled) or a new org.
 - `setup.sh` deploys the queue folders first. A single `sf project deploy` of `force-app` to a new org
   is expected to fail on the assignment rule.
 - Deploying the assignment rule makes it the org's only active case assignment rule, and the business

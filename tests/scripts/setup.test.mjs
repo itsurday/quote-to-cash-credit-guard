@@ -13,7 +13,9 @@ const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
   "data query")
-    if [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
+    if [[ "$*" == *"FROM SlaProcess"* ]]; then
+      echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SLA_PROCESSES}}"
+    elif [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SUBSCRIBERS}}"
     elif [[ "$*" == *"FROM PermissionSetAssignment"* ]]; then
       echo '{"status":0,"result":{"records":[{"Assignee":{"Username":"finance@example.com"}}]}}'
@@ -44,6 +46,7 @@ function runSetup({
   apexFails = false,
   assignError = "",
   subscribers = [],
+  slaProcesses = [],
   directory = mkdtempSync(join(tmpdir(), "setup-test-"))
 } = {}) {
   const log = join(directory, "calls.log");
@@ -64,6 +67,7 @@ function runSetup({
       FAKE_APEX_FAILS: String(apexFails),
       FAKE_ASSIGN_ERROR: assignError,
       FAKE_SUBSCRIBERS: JSON.stringify(subscribers),
+      FAKE_SLA_PROCESSES: JSON.stringify(slaProcesses),
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets")
     }
@@ -122,6 +126,22 @@ describe("scripts/setup.sh", () => {
     assert.match(deploys[0], /--source-dir force-app\/main\/default\/queues/);
     assert.doesNotMatch(deploys[0], /--source-dir force-app( |$)/);
     assert.match(deploys[1], /--source-dir force-app /);
+  });
+
+  // Once a case or entitlement has used an SLA process, the platform refuses to update it.
+  test("leaves an existing SLA process alone, says so, and deploys everything else", () => {
+    const { status, stderr, stdout, calls } = runSetup({
+      answers: true,
+      slaProcesses: [{ Id: "550000000000001" }]
+    });
+    assert.equal(status, 0, stderr);
+    assert.match(stdout, /Collections SLA.*not redeployed/);
+    const full = calls.split("\n").filter((line) => line.startsWith("project deploy start"))[1];
+    assert.doesNotMatch(full, /entitlementProcesses/);
+    assert.doesNotMatch(full, /--source-dir force-app( |$)/);
+    for (const folder of ["flows", "classes", "assignmentRules", "milestoneTypes", "settings"]) {
+      assert.match(full, new RegExp(`--source-dir force-app/main/default/${folder}( |$)`));
+    }
   });
 
   test("makes the admin a collections agent after the deploy", () => {

@@ -134,6 +134,8 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   `Case.EntitlementId`. The live check as a real user did; the persona test now asserts it.
 - **Found in review:** a lock error inside a Flow reaches the ledger as a Flow error and would have
   been recorded as `FAILED` instead of retried. Test first, then fixed.
+- **Found by running setup a second time on used data:** the platform locks an SLA process after
+  first use, so the redeploy failed. `setup.sh` now skips an existing process.
 - **Checked:** tests written first, Apex tests in the scratch org, the live check with the integration
   user, and one run in a headless browser: Available, case pushed, accepted, milestones visible.
 
