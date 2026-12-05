@@ -409,3 +409,43 @@ describe("the collections agent's screen", () => {
     assert.ok(blocks(layout, "relatedList").includes("RelatedCaseMilestoneList"));
   });
 });
+
+describe("AR Integration Health", () => {
+  const listView = (name) => read(`objects/AR_Event__c/listViews/${name}.listView-meta.xml`);
+
+  test("one list view shows what needs a person: rejected and failed events, with the reason", () => {
+    const xml = listView("Needs_Attention");
+    assert.equal(value(xml, "filterScope"), "Everything");
+    const filter = value(xml, "filters");
+    assert.equal(value(filter, "field"), "Status__c");
+    assert.equal(value(filter, "operation"), "equals");
+    assert.equal(value(filter, "value"), "REJECTED,FAILED");
+    assert.ok(blocks(xml, "columns").includes("Reason__c"));
+  });
+
+  test("another list view shows the stale events", () => {
+    const filter = value(listView("Stale"), "filters");
+    assert.equal(value(filter, "value"), "STALE");
+  });
+
+  test("the report counts all events by status, over all time", () => {
+    const xml = read("reports/AR_Integration/AR_Integration_Health.report-meta.xml");
+    assert.equal(value(xml, "reportType"), "CustomEntity$AR_Event__c");
+    assert.equal(value(value(xml, "groupingsDown"), "field"), "AR_Event__c.Status__c");
+    assert.equal(value(xml, "scope"), "organization");
+    assert.equal(value(value(xml, "timeFrameFilter"), "interval"), "INTERVAL_CUSTOM");
+    assert.ok(blocks(xml, "field").includes("AR_Event__c.Reason__c"));
+    assert.ok(exists("reports/AR_Integration.reportFolder-meta.xml"));
+  });
+
+  test("the admin can open the events from a tab", () => {
+    assert.ok(exists("tabs/AR_Event__c.tab-meta.xml"));
+    const tabs = Object.fromEntries(
+      blocks(permissionSet("AR_Admin"), "tabSettings").map((block) => [
+        value(block, "tab"),
+        value(block, "visibility")
+      ])
+    );
+    assert.equal(tabs.AR_Event__c, "Visible");
+  });
+});
