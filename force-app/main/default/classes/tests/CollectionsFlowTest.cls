@@ -24,6 +24,7 @@ private class CollectionsFlowTest {
         Assert.areEqual(customer.Id, opened.AccountId);
         Assert.areEqual(RECORD_TYPE, opened.RecordType.DeveloperName);
         Assert.areEqual(queueId(), opened.OwnerId);
+        Assert.areEqual(1, routingRequests(opened.Id), 'Omni-Channel has the case to push');
         Assert.isTrue(opened.Subject.contains('INV-900'), opened.Subject);
         Assert.isFalse(opened.IsClosed);
         Assert.areEqual(PROCESS_NAME, opened.Entitlement.SlaProcess.Name);
@@ -209,6 +210,32 @@ private class CollectionsFlowTest {
         Assert.isTrue(onlyCase().IsClosed);
     }
 
+    // The Flow names the queue itself. The rule covers cases that people or other channels create.
+    @IsTest
+    static void theAssignmentRuleSendsAHandMadeCollectionsCaseToTheQueue() {
+        Database.DMLOptions options = new Database.DMLOptions();
+        options.assignmentRuleHeader.useDefaultRule = true;
+        RecordType kind = [
+            SELECT Id
+            FROM RecordType
+            WHERE SobjectType = 'Case' AND DeveloperName = :RECORD_TYPE
+            WITH SYSTEM_MODE
+        ];
+        Case ruled = new Case(RecordTypeId = kind.Id, Subject = 'Raised by hand');
+        Case unruled = ruled.clone();
+
+        Database.insert(ruled, options, AccessLevel.SYSTEM_MODE);
+        insert as system unruled;
+
+        Map<Id, Case> saved = new Map<Id, Case>(cases());
+        Assert.areEqual(queueId(), saved.get(ruled.Id).OwnerId);
+        Assert.areNotEqual(
+            queueId(),
+            saved.get(unruled.Id).OwnerId,
+            'Plain DML runs no assignment rule, so the Flow cannot rely on it'
+        );
+    }
+
     @IsTest
     static void aCollectionsAgentSeesAndWorksAQueuedCase() {
         User agent = persona('Collections_Agent', 'Collections_Account_Access');
@@ -322,6 +349,15 @@ private class CollectionsFlowTest {
 
     private static List<Entitlement> entitlements() {
         return [SELECT Id FROM Entitlement WITH SYSTEM_MODE];
+    }
+
+    private static Integer routingRequests(Id caseId) {
+        return [
+            SELECT COUNT()
+            FROM PendingServiceRouting
+            WHERE WorkItemId = :caseId
+            WITH SYSTEM_MODE
+        ];
     }
 
     private static Id businessHoursId() {

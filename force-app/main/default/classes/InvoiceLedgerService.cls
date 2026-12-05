@@ -234,9 +234,10 @@ public with sharing class InvoiceLedgerService {
             if (!saved[i].isSuccess()) {
                 Database.Error error = saved[i].getErrors()[0];
                 String problem = error.getStatusCode() + ': ' + error.getMessage();
+                // A Flow that runs inside this write reports its own lock error in the message.
                 if (
                     error.getStatusCode() == StatusCode.DUPLICATE_VALUE ||
-                    error.getStatusCode() == StatusCode.UNABLE_TO_LOCK_ROW
+                    problem.contains(StatusCode.UNABLE_TO_LOCK_ROW.name())
                 ) {
                     throw new TransientException(problem);
                 }

@@ -267,6 +267,25 @@ private class InvoiceLedgerServiceTest {
         }
     }
 
+    // The collections Flows run inside the invoice write, so their lock errors arrive as Flow errors.
+    @IsTest
+    static void aRowLockInsideAFlowAsksForARetry() {
+        User integration = ArTestData.integrationUser();
+        ArTestData.sharedCustomer('C-415');
+        ArTestData.post(integration, new List<Object>{ ArTestData.event('e1', 'C-415') });
+        InvoiceLedgerService.store = new LockedFlowStore();
+
+        try {
+            applyAs(integration, new List<String>{ 'e1' });
+            Assert.fail('Expected a TransientException');
+        } catch (InvoiceLedgerService.TransientException expected) {
+            Assert.isTrue(
+                expected.getMessage().contains('UNABLE_TO_LOCK_ROW'),
+                expected.getMessage()
+            );
+        }
+    }
+
     @IsTest
     static void anAccountThatCannotBeWrittenFailsItsEventsWithAReason() {
         User integration = ArTestData.integrationUser();
@@ -380,6 +399,26 @@ private class InvoiceLedgerServiceTest {
                 }
             }
             return real.save(invoices);
+        }
+    }
+
+    /** Refuses the write the way the platform reports a Flow that could not lock a row. */
+    private class LockedFlowStore implements InvoiceLedgerService.Store {
+        private final InvoiceLedgerService.Store real = new InvoiceLedgerService.PlatformStore();
+
+        public List<Invoice__c> lockInvoices(Set<String> invoiceNumbers) {
+            return real.lockInvoices(invoiceNumbers);
+        }
+
+        public List<Database.UpsertResult> save(List<Invoice__c> invoices) {
+            String refusal =
+                '[{"success":false,"errors":[{"statusCode":"CANNOT_EXECUTE_FLOW_TRIGGER",' +
+                '"message":"The flow failed: UNABLE_TO_LOCK_ROW: unable to obtain exclusive ' +
+                'access to this record","fields":[]}]}]';
+            return (List<Database.UpsertResult>) JSON.deserialize(
+                refusal,
+                List<Database.UpsertResult>.class
+            );
         }
     }
 
