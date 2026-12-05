@@ -29,7 +29,7 @@ describe("documents", () => {
       "How to test",
       "Demo",
       "Architecture and decisions",
-      "CPQ status"
+      "CPQ (optional org)"
     ]) {
       assert.ok(found.includes(heading), heading);
     }
@@ -46,6 +46,31 @@ describe("documents", () => {
     );
     assert.match(adr, /Outcome: \*\*\([abc]\)\*\*/);
     assert.doesNotMatch(read("README.md"), /Price calculation has not been tested/);
+  });
+
+  test("the CPQ section says what is configured, how to load it and that it is the real package", () => {
+    const readme = read("README.md").replace(//g, "");
+    const section = readme.split("
+## CPQ (optional org)
+")[1]?.split("
+## ")[0] ?? "";
+    const text = section.replace(/
+/g, " ");
+    for (const part of [
+      "bash scripts/setup-cpq.sh",
+      "bash scripts/cpq/load-catalog.sh",
+      "data/cpq/",
+      "Ad Campaign Package",
+      "Sponsored Listings",
+      "Display Ads",
+      "Campaign Analytics",
+      "Onboarding Service",
+      "real Salesforce CPQ package, not an imitation",
+      "docs/adr/0018-cpq-catalogue-upsert-by-external-id.md"
+    ]) {
+      assert.ok(text.includes(part), part);
+    }
+    assert.doesNotMatch(readme, /CPQ price rules, bundles or golden quotes exist yet/);
   });
 
   test("every relative link points at a file that exists", () => {
