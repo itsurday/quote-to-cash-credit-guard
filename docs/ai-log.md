@@ -167,3 +167,12 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   exists, so the script shows the local verification and says what GitHub did run.
 - **Checked:** tests for the required sections, links and demo files, written first; the report's
   counts read from the org and compared with the expected file.
+
+## 2026-12-05: Setup on a new org (Claude Code)
+
+- **Wrong claim, caught by the definition-of-done run:** `setup.sh` was described as one command from
+  nothing, but since the quote gate it had only run against an org that already existed. On a new
+  org Salesforce refused the opportunity sharing rule while it was still recalculating sharing.
+- **Rejected:** deploying again after any failure. Only that message is retried, ten times at most;
+  a real metadata error still stops at once.
+- **Checked:** failing tests with a stand-in `sf` command first, then a new scratch org.

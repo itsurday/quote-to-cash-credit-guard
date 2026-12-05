@@ -10,6 +10,7 @@
 #   SET_DEFAULT    make it the default org    (default: true)
 #   ALLOW_CREATE   false: only reuse an org   (default: true)
 #   SECRETS_DIR    key and connection details (default: .secrets, ignored by Git)
+#   SHARING_PAUSE_SECONDS  wait before deploying again while sharing is recalculated (default: 30)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -21,6 +22,8 @@ SET_DEFAULT="${SET_DEFAULT:-true}"
 ALLOW_CREATE="${ALLOW_CREATE:-true}"
 SECRETS_DIR="${SECRETS_DIR:-.secrets}"
 MIN_REMAINING=3
+SHARING_PAUSE_SECONDS="${SHARING_PAUSE_SECONDS:-30}"
+SHARING_ATTEMPTS=10
 
 # Assigned to the user who runs this script. A new org has no other person to approve quotes or to
 # work collections cases, so this user also plays Finance and the collections agent. The integration
@@ -124,7 +127,27 @@ deploy_source() {
       [[ "$folder" == */entitlementProcesses ]] || source_flags+=(--source-dir "$folder")
     done
   fi
-  sf project deploy start --target-org "$ORG_ALIAS" "${source_flags[@]}" --wait 30
+  deploy_when_sharing_is_free "${source_flags[@]}"
+}
+
+# A new org is still recalculating sharing after the groups and private defaults arrive, and refuses
+# a sharing rule until it has finished. The deploy rolls back as a whole, so it is safe to repeat.
+# Every other failure stops the script at once.
+deploy_when_sharing_is_free() {
+  local attempt output
+  for ((attempt = 1; attempt <= SHARING_ATTEMPTS; attempt++)); do
+    if output="$(sf project deploy start --target-org "$ORG_ALIAS" "$@" --wait 30 2>&1)"; then
+      echo "$output"
+      return 0
+    fi
+    if [[ "$output" != *"sharing operation already in progress"* ]] || ((attempt == SHARING_ATTEMPTS)); then
+      break
+    fi
+    echo "The org is still recalculating sharing. Deploying again in ${SHARING_PAUSE_SECONDS}s."
+    sleep "$SHARING_PAUSE_SECONDS"
+  done
+  echo "$output"
+  return 1
 }
 
 # Once a case or an entitlement has used a process, even a deleted one, the platform refuses to
