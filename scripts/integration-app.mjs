@@ -3,10 +3,12 @@
 //       copies config/external-client-app with the certificate filled in
 //   subscriber <user query JSON> <output directory>
 //       copies config/event-subscriber with the integration user as the running user
+//   paused-trigger <output directory>
+//       writes the signal trigger as inactive; deploying it stops the subscription
 //   connection <retrieved directory> <user query JSON> <output file>
 //       records the instance URL, username and consumer key for the JWT login. Reads the
 //       `sf org display --json` output on stdin, so its access token never reaches a file.
-import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -14,6 +16,17 @@ const TEMPLATE = fileURLToPath(new URL("../config/external-client-app", import.m
 const GLOBAL_SETTINGS = "AR_Replay_App_glbl.ecaGlblOauth";
 const SUBSCRIBER_TEMPLATE = fileURLToPath(new URL("../config/event-subscriber", import.meta.url));
 const SUBSCRIBER_CONFIG = "ArSignalSubscriber.platformEventSubscriberConfig";
+const TRIGGERS = fileURLToPath(new URL("../force-app/main/default/triggers", import.meta.url));
+const TRIGGER = "ArSignalTrigger.trigger";
+const TRIGGER_PACKAGE = `<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>ArSignalTrigger</members>
+        <name>ApexTrigger</name>
+    </types>
+    <version>68.0</version>
+</Package>
+`;
 
 export function injectCertificate(template, pem) {
   const match = pem.match(/-----BEGIN CERTIFICATE-----([\s\S]+?)-----END CERTIFICATE-----/);
@@ -30,6 +43,12 @@ function integrationUsername(userQuery) {
 // The running user of a subscriber is a username, which differs in every org.
 export function injectUsername(template, userQuery) {
   return template.replace("__USERNAME__", integrationUsername(userQuery));
+}
+
+export function pausedTrigger(metaXml) {
+  const active = "<status>Active</status>";
+  if (!metaXml.includes(active)) throw new Error("The trigger metadata has no active status");
+  return metaXml.replace(active, "<status>Inactive</status>");
 }
 
 // Picks three values by name: the org display output also holds an access token.
@@ -58,6 +77,16 @@ function subscriber(userQueryFile, output) {
   writeFileSync(file, injectUsername(readFileSync(file, "utf8"), userQuery));
 }
 
+function writePausedTrigger(output) {
+  const directory = join(output, "triggers");
+  mkdirSync(directory, { recursive: true });
+  const source = join(TRIGGERS, TRIGGER);
+  writeFileSync(join(directory, TRIGGER), readFileSync(source, "utf8"));
+  const meta = readFileSync(`${source}-meta.xml`, "utf8");
+  writeFileSync(join(directory, `${TRIGGER}-meta.xml`), pausedTrigger(meta));
+  writeFileSync(join(output, "package.xml"), TRIGGER_PACKAGE);
+}
+
 function findFile(directory, name) {
   const entry = readdirSync(directory, { recursive: true }).find((path) => path.endsWith(name));
   if (!entry) throw new Error(`The org did not return ${name}`);
@@ -75,7 +104,7 @@ function connection(retrieved, userQueryFile, output) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, ...args] = process.argv.slice(2);
-  const commands = { render, subscriber, connection };
+  const commands = { render, subscriber, "paused-trigger": writePausedTrigger, connection };
   if (!commands[command]) throw new Error(`Unknown command: ${command}`);
   commands[command](...args);
 }

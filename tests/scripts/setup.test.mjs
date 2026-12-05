@@ -14,7 +14,7 @@ echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
   "data query")
     if [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
-      echo "{\"status\":0,\"result\":{\"records\":$FAKE_SUBSCRIBERS}}"
+      echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SUBSCRIBERS}}"
     elif [[ "$*" == *"FROM User"* ]]; then
       echo '{"status":0,"result":{"records":[{"Username":"ar.integration.00d@qtc-guard.example.com"}]}}'
     else

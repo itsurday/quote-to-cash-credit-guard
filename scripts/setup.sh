@@ -132,6 +132,24 @@ make_work_dir() {
   WORK_DIR="$(mktemp -d)"
 }
 
+subscriber_is_configured() {
+  sf data query --target-org "$ORG_ALIAS" --use-tooling-api --json --query \
+    "SELECT Id FROM PlatformEventSubscriberConfig WHERE DeveloperName = 'ArSignalSubscriber'" |
+    node -e '
+    const input = require("node:fs").readFileSync(0, "utf8");
+    process.exit(JSON.parse(input).result.records.length > 0 ? 0 : 1);
+  '
+}
+
+# A running subscription keeps the user it started with. Deploying the trigger as inactive and then
+# as written starts a new one. Events published in between are not delivered to it.
+restart_subscription() {
+  step "Restarting the event subscription"
+  node scripts/integration-app.mjs paused-trigger "$WORK_DIR/paused-trigger"
+  sf project deploy start --target-org "$ORG_ALIAS" --metadata-dir "$WORK_DIR/paused-trigger" --wait 30
+  sf project deploy start --target-org "$ORG_ALIAS" --source-dir force-app/main/default/triggers --wait 30
+}
+
 # A subscriber's running user is a username, so the config is rendered for this org.
 configure_event_subscriber() {
   step "Running the event subscriber as the integration user"
@@ -139,7 +157,12 @@ configure_event_subscriber() {
     "SELECT Username FROM User WHERE Username LIKE 'ar.integration.%@qtc-guard.example.com' AND IsActive = true" \
     >"$WORK_DIR/user.json"
   node scripts/integration-app.mjs subscriber "$WORK_DIR/user.json" "$WORK_DIR/subscriber"
+  local restart=false
+  subscriber_is_configured || restart=true
   sf project deploy start --target-org "$ORG_ALIAS" --metadata-dir "$WORK_DIR/subscriber" --wait 30
+  if [[ "$restart" == "true" ]]; then
+    restart_subscription
+  fi
 }
 
 # The private key stays on this machine. Only the certificate goes to the org.
