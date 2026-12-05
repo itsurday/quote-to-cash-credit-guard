@@ -41,6 +41,13 @@ case "$1 $2" in
     while [[ $# -gt 0 ]]; do [[ "$1" == "--target-metadata-dir" ]] && target="$2"; shift; done
     mkdir -p "$target/unpackaged/unpackaged/extlClntAppGlobalOauthSets"
     echo "<x><consumerKey>FAKE-CONSUMER-KEY</consumerKey></x>" > "$target/unpackaged/unpackaged/extlClntAppGlobalOauthSets/AR_Replay_App_glbl.ecaGlblOauth" ;;
+  "package install") [[ "$FAKE_INSTALL_FAILS" != "true" ]] ;;
+  "package installed")
+    if [[ "$FAKE_CPQ_INSTALLED" == "true" ]] || grep -q "^package install --package" "$FAKE_SF_LOG"; then
+      echo '{"status":0,"result":[{"SubscriberPackageNamespace":"SBQQ"}]}'
+    else
+      echo '{"status":0,"result":[]}'
+    fi ;;
   "alias list") echo "{\\"status\\":0,\\"result\\":$FAKE_ALIASES}" ;;
   "org list") echo "{\\"status\\":0,\\"result\\":[{\\"name\\":\\"ActiveScratchOrgs\\",\\"max\\":20,\\"remaining\\":$FAKE_REMAINING},{\\"name\\":\\"DailyScratchOrgs\\",\\"max\\":40,\\"remaining\\":40}]}" ;;
   *) exit 0 ;;
@@ -60,12 +67,15 @@ function runSetup({
   seededQuotes = [],
   deployFailures = 0,
   deployError = "",
+  cpqInstalled = false,
+  installFails = false,
+  target = script,
   directory = scratchFolder("setup-test-")
 } = {}) {
   const log = join(directory, "calls.log");
   writeCommand(join(directory, "sf"), FAKE_SF);
   writeFileSync(log, "");
-  const result = runScript(script, {
+  const result = runScript(target, {
     commandDirectory: directory,
     env: {
       ORG_ALIAS: "test-alias",
@@ -86,6 +96,11 @@ function runSetup({
       FAKE_DEPLOY_FAILURES: String(deployFailures),
       FAKE_DEPLOY_ERROR: deployError,
       SHARING_PAUSE_SECONDS: "0",
+      SCRATCH_DEF: "",
+      AFTER_ORG_SCRIPT: "",
+      CPQ_ORG_ALIAS: "",
+      FAKE_CPQ_INSTALLED: String(cpqInstalled),
+      FAKE_INSTALL_FAILS: String(installFails),
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets")
     }
@@ -318,5 +333,70 @@ describe("scripts/setup.sh", () => {
     assert.equal(status, 1);
     assert.match(stderr, /partly loaded/);
     assert.doesNotMatch(calls, /data import tree/);
+  });
+});
+
+const cpqScript = fileURLToPath(new URL("../../scripts/setup-cpq.sh", import.meta.url));
+
+describe("scripts/setup-cpq.sh", () => {
+  const runCpq = (options) => runSetup({ target: cpqScript, ...options });
+
+  test("setup.sh alone uses the project definition and installs no package", () => {
+    const result = runSetup();
+    assert.match(result.calls, /org create scratch .*config\/project-scratch-def\.json/);
+    assert.doesNotMatch(result.calls, /package|SBQQ|CPQ/);
+  });
+
+  test("creates its own org from the CPQ definition, whatever ORG_ALIAS the caller has", () => {
+    const result = runCpq();
+    assert.equal(result.status, 0, result.stderr);
+    const create = result.calls
+      .split(String.fromCharCode(10))
+      .find((call) => call.startsWith("org create scratch"));
+    assert.match(create, /config\/cpq-scratch-def\.json --alias qtc-cpq /);
+    assert.doesNotMatch(create, /--set-default/);
+    assert.doesNotMatch(result.calls, /test-alias/);
+  });
+
+  test("installs the package and assigns CPQ access before it deploys", () => {
+    const { calls } = runCpq();
+    const at = (text) => {
+      const index = calls.indexOf(text);
+      assert.notEqual(index, -1, `missing: ${text}`);
+      return index;
+    };
+    const order = [
+      "package install --package 04tal000007EVZNAA4 --target-org qtc-cpq --security-type AllUsers",
+      "org assign permsetlicense --name SalesforceCPQ_CPQStandardPerm --target-org qtc-cpq",
+      "org assign permset --name SBQQ__SteelBrickCPQPSLAccess --target-org qtc-cpq",
+      "org assign permset --name SBQQ__SteelBrickCPQAdmin --target-org qtc-cpq",
+      "project deploy start --target-org qtc-cpq"
+    ].map(at);
+    assert.deepEqual(
+      order,
+      order.toSorted((a, b) => a - b)
+    );
+  });
+
+  test("reuses an org that already has the package", () => {
+    const result = runCpq({ answers: true, cpqInstalled: true });
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.calls, /org create scratch|package install --package/);
+    assert.match(result.calls, /project deploy start --target-org qtc-cpq/);
+  });
+
+  test("stops before it deploys when the package does not install", () => {
+    const result = runCpq({ installFails: true });
+    assert.notEqual(result.status, 0);
+    assert.doesNotMatch(result.calls, /project deploy start/);
+  });
+
+  test("accepts access that is already assigned", () => {
+    const result = runCpq({
+      answers: true,
+      cpqInstalled: true,
+      assignError: "Duplicate PermissionSetAssignment"
+    });
+    assert.equal(result.status, 0, result.stderr);
   });
 });

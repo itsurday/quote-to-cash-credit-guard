@@ -17,3 +17,12 @@ test("project skeleton: scratch definition enables what the design needs", () =>
   assert.equal(def.settings.omniChannelSettings.enableOmniChannel, true);
   assert.equal(def.settings.entitlementSettings.enableEntitlements, true);
 });
+
+test("the CPQ definition is the project definition plus the CPQ feature", () => {
+  const main = readJson("config/project-scratch-def.json");
+  const cpq = readJson("config/cpq-scratch-def.json");
+  assert.ok(!main.features.includes("CPQ"));
+  assert.equal(cpq.edition, "Developer");
+  assert.deepEqual(cpq.features, [...main.features, "CPQ"]);
+  assert.deepEqual(cpq.settings, main.settings);
+});
