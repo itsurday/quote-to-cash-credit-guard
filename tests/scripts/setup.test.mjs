@@ -114,6 +114,15 @@ describe("scripts/setup.sh", () => {
     assert.match(calls, /org assign permset --name AR_Admin/);
   });
 
+  test("makes the admin a collections agent after the deploy", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const deploy = calls.indexOf("project deploy start --target-org test-alias --source-dir");
+    const agent = calls.indexOf("apex run --file scripts/apex/collections-agent.apex");
+    assert.ok(deploy >= 0 && agent > deploy, calls);
+    assert.match(calls, /org assign permset --name Collections_Agent/);
+  });
+
   test("deploys the OAuth app and records how to connect to it", () => {
     const { status, stderr, calls, directory } = runSetup({ answers: true });
     assert.equal(status, 0, stderr);

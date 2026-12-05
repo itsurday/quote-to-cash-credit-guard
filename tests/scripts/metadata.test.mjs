@@ -293,3 +293,99 @@ describe("the quote gate", () => {
     });
   }
 });
+
+describe("collections", () => {
+  const flow = (name) => read(`flows/${name}.flow-meta.xml`);
+
+  for (const [name, status] of [
+    ["Collections_Case_On_Past_Due", "Past_Due"],
+    ["Collections_Case_Close_On_Paid", "Paid"]
+  ]) {
+    test(`${name} is active and runs when an invoice becomes ${status}`, () => {
+      const xml = flow(name);
+      assert.equal(value(xml, "status"), "Active");
+      const start = value(xml, "start");
+      assert.equal(value(start, "object"), "Invoice__c");
+      assert.equal(value(start, "recordTriggerType"), "CreateAndUpdate");
+      assert.equal(value(start, "triggerType"), "RecordAfterSave");
+      assert.equal(value(start, "doesRequireRecordChangedToMeetCriteria"), "true");
+      assert.equal(value(value(start, "filters"), "field"), "Status__c");
+      assert.equal(value(value(start, "filters"), "stringValue"), status);
+    });
+
+    // A swallowed fault would leave a past-due invoice with no case and nobody told.
+    test(`${name} hides no fault`, () => {
+      assert.doesNotMatch(flow(name), /<faultConnector>/);
+    });
+  }
+
+  const process = () => read("entitlementProcesses/collections sla.entitlementProcess-meta.xml");
+
+  test("the SLA gives 4 business hours to first contact and 5 business days to resolution", () => {
+    const minutes = Object.fromEntries(
+      blocks(process(), "milestones").map((block) => [
+        value(block, "milestoneName"),
+        Number(value(block, "minutesToComplete"))
+      ])
+    );
+    assert.deepEqual(minutes, { "First Contact": 240, Resolution: 5 * 8 * 60 });
+    assert.equal(value(process(), "active"), "true");
+  });
+
+  test("the business hours the SLA names are eight hours, Monday to Friday", () => {
+    const hours = blocks(read("settings/BusinessHours.settings-meta.xml"), "businessHours").find(
+      (block) => value(block, "name") === value(process(), "businessHours")
+    );
+    assert.ok(hours, "the process names business hours that are in source");
+    for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday"]) {
+      assert.equal(value(hours, `${day}StartTime`), "09:00:00.000Z");
+      assert.equal(value(hours, `${day}EndTime`), "17:00:00.000Z");
+    }
+    for (const day of ["saturday", "sunday"]) {
+      assert.equal(value(hours, `${day}StartTime`), undefined);
+    }
+  });
+
+  test("the queue takes cases, is routed, and has the collections group as members", () => {
+    const queue = read("queues/Collections.queue-meta.xml");
+    assert.equal(value(value(queue, "queueSobject"), "sobjectType"), "Case");
+    assert.equal(value(queue, "queueRoutingConfig"), "Collections_Routing");
+    assert.equal(value(queue, "publicGroup"), "Collections_Account_Access");
+  });
+
+  test("routing pushes to the most available agent through the case channel", () => {
+    const routing = read("queueRoutingConfigs/Collections_Routing.queueRoutingConfig-meta.xml");
+    assert.equal(value(routing, "routingModel"), "MostAvailable");
+    const channel = read("serviceChannels/Collections_Case.serviceChannel-meta.xml");
+    assert.equal(value(channel, "relatedEntityType"), "Case");
+    const available = read(
+      "servicePresenceStatuses/Collections_Available.servicePresenceStatus-meta.xml"
+    );
+    assert.equal(value(available, "channel"), "Collections_Case");
+  });
+
+  test("a collections agent may use both presence statuses", () => {
+    const granted = blocks(permissionSet("Collections_Agent"), "servicePresenceStatusAccesses")
+      .filter((block) => value(block, "enabled") === "true")
+      .map((block) => value(block, "servicePresenceStatus"))
+      .sort();
+    assert.deepEqual(granted, ["Collections_Available", "Collections_Away"]);
+  });
+
+  test("the assignment rule sends collections cases to the queue", () => {
+    const rules = read("assignmentRules/Case.assignmentRules-meta.xml");
+    const rule = blocks(rules, "assignmentRule").find((block) => value(block, "active") === "true");
+    const entry = value(rule, "ruleEntry");
+    assert.equal(value(entry, "assignedTo"), "Collections");
+    assert.equal(value(entry, "assignedToType"), "Queue");
+    assert.match(value(entry, "value"), /Collections/);
+  });
+
+  test("an agent reaches collections cases after they leave the queue", () => {
+    const rule = value(read("sharingRules/Case.sharingRules-meta.xml"), "sharingCriteriaRules");
+    assert.equal(value(rule, "accessLevel"), "Edit");
+    assert.equal(value(rule, "group"), "Collections_Account_Access");
+    assert.equal(value(rule, "field"), "RecordTypeId");
+    assert.equal(value(rule, "value"), "Collections");
+  });
+});
