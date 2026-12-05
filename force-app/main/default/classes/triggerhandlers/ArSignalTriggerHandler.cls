@@ -55,7 +55,20 @@ public with sharing class ArSignalTriggerHandler {
                 throw new EventBus.RetryableException(failure.getMessage());
             }
             String code = collision ? 'RETRIES_EXHAUSTED' : 'PROCESSING_ERROR';
-            InvoiceLedgerService.fail(eventKeys, code + ': ' + failure.getMessage());
+            record(eventKeys, code + ': ' + failure.getMessage());
+        }
+    }
+
+    // If even the reason cannot be written, the events would stay ACCEPTED with no trace. A retry
+    // keeps them. After the platform's own limit it puts the trigger in an error state, which an
+    // admin sees.
+    private static void record(List<String> eventKeys, String reason) {
+        try {
+            InvoiceLedgerService.fail(eventKeys, reason);
+        } catch (Exception stuck) {
+            throw new EventBus.RetryableException(
+                'FAILURE_NOT_RECORDED: ' + stuck.getMessage() + ' (after ' + reason + ')'
+            );
         }
     }
 
