@@ -26,6 +26,9 @@ echo "force-app holds no metadata yet. Nothing to deploy."
 const FAKE_APEX = `#!/usr/bin/env bash
 echo "No Apex tests yet."
 `;
+const FAKE_DEMO = `#!/usr/bin/env bash
+echo "Matches demo.expected.json"
+`;
 const FAKE_ACCESS = 'console.log("Integration user access: as documented.");\n';
 
 function runVerify({ failing = "nothing", locale = "C.UTF-8" } = {}) {
@@ -36,6 +39,7 @@ function runVerify({ failing = "nothing", locale = "C.UTF-8" } = {}) {
   copyFileSync(source, join(project, "scripts", "verify-local.sh"));
   writeCommand(join(project, "scripts", "setup.sh"), FAKE_SETUP);
   writeCommand(join(project, "scripts", "run-apex-tests.sh"), FAKE_APEX);
+  writeCommand(join(project, "scripts", "check-demo.sh"), FAKE_DEMO);
   writeFileSync(join(project, "scripts", "check-integration-access.mjs"), FAKE_ACCESS);
   writeCommand(join(commands, "npm"), FAKE_NPM);
   writeCommand(join(commands, "sf"), FAKE_SF);
