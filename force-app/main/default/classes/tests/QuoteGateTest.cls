@@ -387,6 +387,19 @@ private class QuoteGateTest {
         }
     }
 
+    @IsTest
+    static void repCannotCarryAnAcceptedQuoteOntoAHeldAccount() {
+        User rep = salesRep();
+        Deal good = dealFor(rep, 'Good', 0);
+        Deal held = dealFor(rep, 'Hold', 12500);
+
+        System.runAs(rep) {
+            accept(good.quote(20));
+
+            assertBlocked(new Opportunity(Id = good.opportunityId, AccountId = held.accountId));
+        }
+    }
+
     /** One account, its opportunity and the price entry the rep quotes from. */
     private class Deal {
         private Id accountId;
