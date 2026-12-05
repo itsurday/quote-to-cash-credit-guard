@@ -152,7 +152,9 @@ private class QuoteGateTest {
                 AccessLevel.USER_MODE
             );
 
+            // The submission locks the record; the gate is behind the lock.
             Assert.isFalse(result.isSuccess(), 'A pending quote was accepted');
+            Assert.areEqual(StatusCode.ENTITY_IS_LOCKED, result.getErrors()[0].getStatusCode());
         }
     }
 
@@ -279,6 +281,7 @@ private class QuoteGateTest {
             forged.Finance_Approval_Status__c = 'Approved';
             Database.SaveResult result = Database.insert(forged, false, AccessLevel.USER_MODE);
             Assert.isFalse(result.isSuccess(), 'A rep created a quote that was already approved');
+            assertFieldAccessError(result.getErrors()[0].getMessage());
         }
     }
 
@@ -291,15 +294,14 @@ private class QuoteGateTest {
             Id quoteId = deal.quote(20);
             submit(quoteId);
 
-            Boolean refused = false;
+            String refusal = '';
             try {
-                refused = !Approval.process(decision(workItems(quoteId)[0].Id, 'Approve'), false)
-                    .isSuccess();
+                Approval.process(decision(workItems(quoteId)[0].Id, 'Approve'));
             } catch (DmlException expected) {
-                refused = true;
+                refusal = expected.getMessage();
             }
 
-            Assert.isTrue(refused, 'A rep approved their own quote');
+            Assert.isTrue(refusal.contains('INSUFFICIENT_ACCESS'), 'Refusal was: ' + refusal);
             Assert.areEqual('Pending', read(quoteId).Finance_Approval_Status__c);
         }
     }
@@ -397,6 +399,24 @@ private class QuoteGateTest {
             accept(good.quote(20));
 
             assertBlocked(new Opportunity(Id = good.opportunityId, AccountId = held.accountId));
+        }
+    }
+
+    @IsTest
+    static void recalledHoldQuoteStaysBlocked() {
+        User rep = salesRep();
+        Deal deal = dealFor(rep, 'Hold', 12500);
+
+        System.runAs(rep) {
+            Id quoteId = deal.quote(20);
+            submit(quoteId);
+
+            Assert.isTrue(
+                Approval.process(decision(workItems(quoteId)[0].Id, 'Removed')).isSuccess()
+            );
+
+            Assert.areEqual('Not Submitted', read(quoteId).Finance_Approval_Status__c);
+            assertBlocked(new Quote(Id = quoteId, Status = 'Accepted'));
         }
     }
 
@@ -592,15 +612,19 @@ private class QuoteGateTest {
         Assert.isTrue(message.containsIgnoreCase(GATE_MESSAGE), message);
     }
 
+    /** The write must fail on field access, not for some other reason. */
     private static void assertRefused(SObject change) {
-        Boolean refused = false;
         try {
             update as user change;
+            Assert.fail('The platform allowed the write: ' + change);
         } catch (DmlException expected) {
-            refused = true;
+            assertFieldAccessError(expected.getMessage());
         } catch (SecurityException expected) {
-            refused = true;
+            assertFieldAccessError(expected.getMessage());
         }
-        Assert.isTrue(refused, 'The platform allowed the write: ' + change);
+    }
+
+    private static void assertFieldAccessError(String message) {
+        Assert.isTrue(message.containsIgnoreCase('inaccessible'), message);
     }
 }
