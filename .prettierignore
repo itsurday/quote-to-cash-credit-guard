@@ -5,3 +5,6 @@ test-results/
 .sfdx/
 package-lock.json
 *.md
+# Written byte for byte by scripts/generate-data.mjs
+data/
+fixtures/

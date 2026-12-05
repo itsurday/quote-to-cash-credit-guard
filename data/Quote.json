@@ -1,0 +1,139 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef1"
+      },
+      "Name": "Fay - Kirlin - Software subscription - quote",
+      "OpportunityId": "@OpportunityRef1",
+      "ExpirationDate": "2027-01-13"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef2"
+      },
+      "Name": "Vandervort - Greenholt-Dicki - Sponsored listings campaign - quote",
+      "OpportunityId": "@OpportunityRef2",
+      "ExpirationDate": "2027-01-17"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef3"
+      },
+      "Name": "Hartmann-Quitzon - Hoppe - Software subscription - quote",
+      "OpportunityId": "@OpportunityRef3",
+      "ExpirationDate": "2027-01-26"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef4"
+      },
+      "Name": "Marquardt, Strosin and Kuvalis - Software subscription - quote",
+      "OpportunityId": "@OpportunityRef4",
+      "ExpirationDate": "2027-01-23"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef5"
+      },
+      "Name": "Kuvalis - Kuphal - Software subscription - quote",
+      "OpportunityId": "@OpportunityRef5",
+      "ExpirationDate": "2027-01-15"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef6"
+      },
+      "Name": "Koepp - Shanahan - Sponsored listings campaign - quote",
+      "OpportunityId": "@OpportunityRef6",
+      "ExpirationDate": "2027-01-25"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef7"
+      },
+      "Name": "Kreiger Group - Advertising renewal - quote",
+      "OpportunityId": "@OpportunityRef7",
+      "ExpirationDate": "2027-01-23"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef8"
+      },
+      "Name": "Crooks, Bayer and Schultz - Advertising renewal - quote",
+      "OpportunityId": "@OpportunityRef8",
+      "ExpirationDate": "2027-01-16"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef9"
+      },
+      "Name": "Hegmann, Cremin and Stroman-Dach - Sponsored listings campaign - quote",
+      "OpportunityId": "@OpportunityRef9",
+      "ExpirationDate": "2027-01-11"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef10"
+      },
+      "Name": "Reilly Group - Sponsored listings campaign - quote",
+      "OpportunityId": "@OpportunityRef10",
+      "ExpirationDate": "2027-01-26"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef11"
+      },
+      "Name": "Collier-Upton - Weissnat - Advertising renewal - quote",
+      "OpportunityId": "@OpportunityRef11",
+      "ExpirationDate": "2027-01-16"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef12"
+      },
+      "Name": "Hahn, Spencer and Schmitt - Sponsored listings campaign - quote",
+      "OpportunityId": "@OpportunityRef12",
+      "ExpirationDate": "2027-01-23"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef13"
+      },
+      "Name": "Erdman LLC - Sponsored listings campaign - quote",
+      "OpportunityId": "@OpportunityRef13",
+      "ExpirationDate": "2027-01-13"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef14"
+      },
+      "Name": "Runte, Gleason and Herman - Advertising renewal - quote",
+      "OpportunityId": "@OpportunityRef14",
+      "ExpirationDate": "2027-01-19"
+    },
+    {
+      "attributes": {
+        "type": "Quote",
+        "referenceId": "QuoteRef15"
+      },
+      "Name": "Mohr and Sons - Software subscription - quote",
+      "OpportunityId": "@OpportunityRef15",
+      "ExpirationDate": "2027-01-19"
+    }
+  ]
+}

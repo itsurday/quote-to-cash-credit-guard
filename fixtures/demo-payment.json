@@ -1,0 +1,12 @@
+{
+  "events": [
+    {
+      "eventId": "demo-INV-D0001-3",
+      "type": "PAYMENT_APPLIED",
+      "customerId": "AR-D001",
+      "invoiceNumber": "INV-D0001",
+      "sequence": 3,
+      "openBalance": 0
+    }
+  ]
+}

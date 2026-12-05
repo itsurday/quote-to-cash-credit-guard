@@ -1,0 +1,1174 @@
+{
+  "events": {
+    "sent": 372,
+    "accepted": 336,
+    "duplicate": 34,
+    "rejected": [
+      "demo-INV-X001-1",
+      "demo-INV-X002-1"
+    ],
+    "stale": [
+      "demo-INV-D0005-2",
+      "demo-INV-D0009-2",
+      "demo-INV-D0013-2",
+      "demo-INV-D0029-2",
+      "demo-INV-D0040-2",
+      "demo-INV-D0053-2",
+      "demo-INV-D0054-2",
+      "demo-INV-D0057-2",
+      "demo-INV-D0060-2",
+      "demo-INV-D0061-2",
+      "demo-INV-D0068-2",
+      "demo-INV-D0077-2",
+      "demo-INV-D0094-2",
+      "demo-INV-D0108-2",
+      "demo-INV-D0137-2",
+      "demo-INV-D0144-2",
+      "demo-INV-D0150-2"
+    ]
+  },
+  "invoices": [
+    {
+      "invoiceNumber": "INV-D0001",
+      "customerId": "AR-D001",
+      "openBalance": 12500,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0002",
+      "customerId": "AR-D001",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0003",
+      "customerId": "AR-D001",
+      "openBalance": 9678.25,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0004",
+      "customerId": "AR-D001",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0005",
+      "customerId": "AR-D001",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0006",
+      "customerId": "AR-D002",
+      "openBalance": 6165.14,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0007",
+      "customerId": "AR-D002",
+      "openBalance": 8898.64,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0008",
+      "customerId": "AR-D002",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0009",
+      "customerId": "AR-D002",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0010",
+      "customerId": "AR-D003",
+      "openBalance": 6411.39,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0011",
+      "customerId": "AR-D003",
+      "openBalance": 8894.12,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0012",
+      "customerId": "AR-D003",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0013",
+      "customerId": "AR-D003",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0014",
+      "customerId": "AR-D004",
+      "openBalance": 7672.83,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0015",
+      "customerId": "AR-D004",
+      "openBalance": 7519.93,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0016",
+      "customerId": "AR-D004",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0017",
+      "customerId": "AR-D005",
+      "openBalance": 6433.34,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0018",
+      "customerId": "AR-D005",
+      "openBalance": 6853.44,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0019",
+      "customerId": "AR-D005",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0020",
+      "customerId": "AR-D005",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0021",
+      "customerId": "AR-D006",
+      "openBalance": 1033.45,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0022",
+      "customerId": "AR-D006",
+      "openBalance": 4525.72,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0023",
+      "customerId": "AR-D006",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0024",
+      "customerId": "AR-D007",
+      "openBalance": 202.24,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0025",
+      "customerId": "AR-D007",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0026",
+      "customerId": "AR-D007",
+      "openBalance": 3471.96,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0027",
+      "customerId": "AR-D007",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0028",
+      "customerId": "AR-D008",
+      "openBalance": 1954.8,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0029",
+      "customerId": "AR-D008",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0030",
+      "customerId": "AR-D008",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0031",
+      "customerId": "AR-D008",
+      "openBalance": 1776.18,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0032",
+      "customerId": "AR-D009",
+      "openBalance": 1642.26,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0033",
+      "customerId": "AR-D009",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0034",
+      "customerId": "AR-D009",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0035",
+      "customerId": "AR-D010",
+      "openBalance": 870.47,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0036",
+      "customerId": "AR-D010",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0037",
+      "customerId": "AR-D010",
+      "openBalance": 9940.09,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0038",
+      "customerId": "AR-D010",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0039",
+      "customerId": "AR-D010",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0040",
+      "customerId": "AR-D010",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0041",
+      "customerId": "AR-D010",
+      "openBalance": 17393.67,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0042",
+      "customerId": "AR-D010",
+      "openBalance": 14254.08,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0043",
+      "customerId": "AR-D011",
+      "openBalance": 3717.39,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0044",
+      "customerId": "AR-D011",
+      "openBalance": 7811.53,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0045",
+      "customerId": "AR-D011",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0046",
+      "customerId": "AR-D012",
+      "openBalance": 2019.21,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0047",
+      "customerId": "AR-D012",
+      "openBalance": 13506.74,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0048",
+      "customerId": "AR-D012",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0049",
+      "customerId": "AR-D013",
+      "openBalance": 2462.32,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0050",
+      "customerId": "AR-D013",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0051",
+      "customerId": "AR-D013",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0052",
+      "customerId": "AR-D014",
+      "openBalance": 932.05,
+      "status": "Past_Due"
+    },
+    {
+      "invoiceNumber": "INV-D0053",
+      "customerId": "AR-D014",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0054",
+      "customerId": "AR-D014",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0055",
+      "customerId": "AR-D014",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0056",
+      "customerId": "AR-D015",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0057",
+      "customerId": "AR-D015",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0058",
+      "customerId": "AR-D015",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0059",
+      "customerId": "AR-D015",
+      "openBalance": 16422.32,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0060",
+      "customerId": "AR-D016",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0061",
+      "customerId": "AR-D016",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0062",
+      "customerId": "AR-D016",
+      "openBalance": 13345.09,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0063",
+      "customerId": "AR-D017",
+      "openBalance": 5665.26,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0064",
+      "customerId": "AR-D017",
+      "openBalance": 13425.32,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0065",
+      "customerId": "AR-D017",
+      "openBalance": 5343.97,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0066",
+      "customerId": "AR-D018",
+      "openBalance": 5472.96,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0067",
+      "customerId": "AR-D018",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0068",
+      "customerId": "AR-D018",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0069",
+      "customerId": "AR-D019",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0070",
+      "customerId": "AR-D019",
+      "openBalance": 2920.11,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0071",
+      "customerId": "AR-D019",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0072",
+      "customerId": "AR-D020",
+      "openBalance": 5726.37,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0073",
+      "customerId": "AR-D020",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0074",
+      "customerId": "AR-D020",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0075",
+      "customerId": "AR-D021",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0076",
+      "customerId": "AR-D021",
+      "openBalance": 13056.25,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0077",
+      "customerId": "AR-D021",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0078",
+      "customerId": "AR-D021",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0079",
+      "customerId": "AR-D022",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0080",
+      "customerId": "AR-D022",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0081",
+      "customerId": "AR-D022",
+      "openBalance": 1298.27,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0082",
+      "customerId": "AR-D022",
+      "openBalance": 1774.19,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0083",
+      "customerId": "AR-D022",
+      "openBalance": 740.36,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0084",
+      "customerId": "AR-D023",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0085",
+      "customerId": "AR-D023",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0086",
+      "customerId": "AR-D023",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0087",
+      "customerId": "AR-D023",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0088",
+      "customerId": "AR-D024",
+      "openBalance": 14455.46,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0089",
+      "customerId": "AR-D024",
+      "openBalance": 2878.34,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0090",
+      "customerId": "AR-D024",
+      "openBalance": 6520.88,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0091",
+      "customerId": "AR-D024",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0092",
+      "customerId": "AR-D024",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0093",
+      "customerId": "AR-D025",
+      "openBalance": 4371.25,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0094",
+      "customerId": "AR-D025",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0095",
+      "customerId": "AR-D025",
+      "openBalance": 474.58,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0096",
+      "customerId": "AR-D025",
+      "openBalance": 1471.37,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0097",
+      "customerId": "AR-D025",
+      "openBalance": 3310.86,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0098",
+      "customerId": "AR-D025",
+      "openBalance": 2794.46,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0099",
+      "customerId": "AR-D026",
+      "openBalance": 14419.74,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0100",
+      "customerId": "AR-D026",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0101",
+      "customerId": "AR-D026",
+      "openBalance": 4558.96,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0102",
+      "customerId": "AR-D026",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0103",
+      "customerId": "AR-D026",
+      "openBalance": 1127.16,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0104",
+      "customerId": "AR-D027",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0105",
+      "customerId": "AR-D027",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0106",
+      "customerId": "AR-D027",
+      "openBalance": 2099.56,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0107",
+      "customerId": "AR-D028",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0108",
+      "customerId": "AR-D028",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0109",
+      "customerId": "AR-D028",
+      "openBalance": 5285.51,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0110",
+      "customerId": "AR-D029",
+      "openBalance": 8723.24,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0111",
+      "customerId": "AR-D029",
+      "openBalance": 3681.71,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0112",
+      "customerId": "AR-D029",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0113",
+      "customerId": "AR-D030",
+      "openBalance": 6511.89,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0114",
+      "customerId": "AR-D030",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0115",
+      "customerId": "AR-D030",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0116",
+      "customerId": "AR-D031",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0117",
+      "customerId": "AR-D031",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0118",
+      "customerId": "AR-D031",
+      "openBalance": 7193.35,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0119",
+      "customerId": "AR-D031",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0120",
+      "customerId": "AR-D032",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0121",
+      "customerId": "AR-D032",
+      "openBalance": 3525.49,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0122",
+      "customerId": "AR-D032",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0123",
+      "customerId": "AR-D032",
+      "openBalance": 2184.75,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0124",
+      "customerId": "AR-D033",
+      "openBalance": 3980.66,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0125",
+      "customerId": "AR-D033",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0126",
+      "customerId": "AR-D033",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0127",
+      "customerId": "AR-D033",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0128",
+      "customerId": "AR-D034",
+      "openBalance": 19344.51,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0129",
+      "customerId": "AR-D034",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0130",
+      "customerId": "AR-D034",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0131",
+      "customerId": "AR-D035",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0132",
+      "customerId": "AR-D035",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0133",
+      "customerId": "AR-D035",
+      "openBalance": 3692.09,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0134",
+      "customerId": "AR-D036",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0135",
+      "customerId": "AR-D036",
+      "openBalance": 745.8,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0136",
+      "customerId": "AR-D036",
+      "openBalance": 4110.46,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0137",
+      "customerId": "AR-D037",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0138",
+      "customerId": "AR-D037",
+      "openBalance": 18401.11,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0139",
+      "customerId": "AR-D037",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0140",
+      "customerId": "AR-D038",
+      "openBalance": 3090.78,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0141",
+      "customerId": "AR-D038",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0142",
+      "customerId": "AR-D038",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0143",
+      "customerId": "AR-D038",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0144",
+      "customerId": "AR-D039",
+      "openBalance": 0,
+      "status": "Paid"
+    },
+    {
+      "invoiceNumber": "INV-D0145",
+      "customerId": "AR-D039",
+      "openBalance": 18350.52,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0146",
+      "customerId": "AR-D039",
+      "openBalance": 17395.71,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0147",
+      "customerId": "AR-D039",
+      "openBalance": 7533.92,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0148",
+      "customerId": "AR-D040",
+      "openBalance": 18886.71,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0149",
+      "customerId": "AR-D040",
+      "openBalance": 3701.48,
+      "status": "Open"
+    },
+    {
+      "invoiceNumber": "INV-D0150",
+      "customerId": "AR-D040",
+      "openBalance": 0,
+      "status": "Paid"
+    }
+  ],
+  "accounts": [
+    {
+      "customerId": "AR-D001",
+      "creditStatus": "Hold",
+      "pastDueAmount": 12500,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D002",
+      "creditStatus": "Hold",
+      "pastDueAmount": 15063.78,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D003",
+      "creditStatus": "Hold",
+      "pastDueAmount": 15305.51,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D004",
+      "creditStatus": "Hold",
+      "pastDueAmount": 15192.76,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D005",
+      "creditStatus": "Hold",
+      "pastDueAmount": 13286.78,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D006",
+      "creditStatus": "Watch",
+      "pastDueAmount": 1033.45,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D007",
+      "creditStatus": "Watch",
+      "pastDueAmount": 202.24,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D008",
+      "creditStatus": "Watch",
+      "pastDueAmount": 1954.8,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D009",
+      "creditStatus": "Watch",
+      "pastDueAmount": 1642.26,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D010",
+      "creditStatus": "Watch",
+      "pastDueAmount": 870.47,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D011",
+      "creditStatus": "Watch",
+      "pastDueAmount": 3717.39,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D012",
+      "creditStatus": "Watch",
+      "pastDueAmount": 2019.21,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D013",
+      "creditStatus": "Watch",
+      "pastDueAmount": 2462.32,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D014",
+      "creditStatus": "Watch",
+      "pastDueAmount": 932.05,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D015",
+      "creditStatus": "Hold",
+      "pastDueAmount": 0,
+      "creditHold": true
+    },
+    {
+      "customerId": "AR-D016",
+      "creditStatus": "Hold",
+      "pastDueAmount": 0,
+      "creditHold": true
+    },
+    {
+      "customerId": "AR-D017",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D018",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D019",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D020",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D021",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D022",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D023",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D024",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D025",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D026",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D027",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D028",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D029",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D030",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D031",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D032",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D033",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D034",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D035",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D036",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D037",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D038",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D039",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    },
+    {
+      "customerId": "AR-D040",
+      "creditStatus": "Good",
+      "pastDueAmount": 0,
+      "creditHold": false
+    }
+  ]
+}

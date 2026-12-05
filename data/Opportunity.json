@@ -1,0 +1,154 @@
+{
+  "records": [
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef1"
+      },
+      "Name": "Fay - Kirlin - Software subscription",
+      "AccountId": "@AccountRef1",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-13"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef2"
+      },
+      "Name": "Vandervort - Greenholt-Dicki - Sponsored listings campaign",
+      "AccountId": "@AccountRef2",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-17"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef3"
+      },
+      "Name": "Hartmann-Quitzon - Hoppe - Software subscription",
+      "AccountId": "@AccountRef3",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-26"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef4"
+      },
+      "Name": "Marquardt, Strosin and Kuvalis - Software subscription",
+      "AccountId": "@AccountRef6",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-23"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef5"
+      },
+      "Name": "Kuvalis - Kuphal - Software subscription",
+      "AccountId": "@AccountRef7",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-15"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef6"
+      },
+      "Name": "Koepp - Shanahan - Sponsored listings campaign",
+      "AccountId": "@AccountRef8",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-25"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef7"
+      },
+      "Name": "Kreiger Group - Advertising renewal",
+      "AccountId": "@AccountRef15",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-23"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef8"
+      },
+      "Name": "Crooks, Bayer and Schultz - Advertising renewal",
+      "AccountId": "@AccountRef17",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-16"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef9"
+      },
+      "Name": "Hegmann, Cremin and Stroman-Dach - Sponsored listings campaign",
+      "AccountId": "@AccountRef18",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-11"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef10"
+      },
+      "Name": "Reilly Group - Sponsored listings campaign",
+      "AccountId": "@AccountRef19",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-26"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef11"
+      },
+      "Name": "Collier-Upton - Weissnat - Advertising renewal",
+      "AccountId": "@AccountRef20",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-16"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef12"
+      },
+      "Name": "Hahn, Spencer and Schmitt - Sponsored listings campaign",
+      "AccountId": "@AccountRef21",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-23"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef13"
+      },
+      "Name": "Erdman LLC - Sponsored listings campaign",
+      "AccountId": "@AccountRef22",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-13"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef14"
+      },
+      "Name": "Runte, Gleason and Herman - Advertising renewal",
+      "AccountId": "@AccountRef23",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-19"
+    },
+    {
+      "attributes": {
+        "type": "Opportunity",
+        "referenceId": "OpportunityRef15"
+      },
+      "Name": "Mohr and Sons - Software subscription",
+      "AccountId": "@AccountRef24",
+      "StageName": "Proposal/Price Quote",
+      "CloseDate": "2027-01-19"
+    }
+  ]
+}
