@@ -128,6 +128,20 @@ create_integration_user() {
   sf apex run --file scripts/apex/integration-user.apex --target-org "$ORG_ALIAS" >/dev/null
 }
 
+make_work_dir() {
+  WORK_DIR="$(mktemp -d)"
+}
+
+# A subscriber's running user is a username, so the config is rendered for this org.
+configure_event_subscriber() {
+  step "Running the event subscriber as the integration user"
+  sf data query --target-org "$ORG_ALIAS" --json --query \
+    "SELECT Username FROM User WHERE Username LIKE 'ar.integration.%@qtc-guard.example.com' AND IsActive = true" \
+    >"$WORK_DIR/user.json"
+  node scripts/integration-app.mjs subscriber "$WORK_DIR/user.json" "$WORK_DIR/subscriber"
+  sf project deploy start --target-org "$ORG_ALIAS" --metadata-dir "$WORK_DIR/subscriber" --wait 30
+}
+
 # The private key stays on this machine. Only the certificate goes to the org.
 ensure_key_pair() {
   if [[ -f "$KEY_FILE" && -f "$CERT_FILE" ]]; then
@@ -142,7 +156,6 @@ ensure_key_pair() {
 deploy_oauth_app() {
   step "Deploying the OAuth app for the integration user"
   ensure_key_pair
-  WORK_DIR="$(mktemp -d)"
   node scripts/integration-app.mjs render "$CERT_FILE" "$WORK_DIR/app"
   sf project deploy start --target-org "$ORG_ALIAS" --metadata-dir "$WORK_DIR/app" --wait 30
 
@@ -150,9 +163,6 @@ deploy_oauth_app() {
   sf project retrieve start --target-org "$ORG_ALIAS" \
     --metadata ExtlClntAppGlobalOauthSettings:AR_Replay_App_glbl \
     --target-metadata-dir "$WORK_DIR/retrieved" --unzip --wait 30 >/dev/null
-  sf data query --target-org "$ORG_ALIAS" --json --query \
-    "SELECT Username FROM User WHERE Username LIKE 'ar.integration.%@qtc-guard.example.com' AND IsActive = true" \
-    >"$WORK_DIR/user.json"
   sf org display --target-org "$ORG_ALIAS" --json |
     node scripts/integration-app.mjs connection "$WORK_DIR/retrieved" "$WORK_DIR/user.json" "$CONNECTION_FILE"
   echo "Connection details: $CONNECTION_FILE"
@@ -177,6 +187,8 @@ fi
 deploy_source
 assign_permission_sets
 create_integration_user
+make_work_dir
+configure_event_subscriber
 deploy_oauth_app
 load_data
 step "Done. Open the org with: sf org open --target-org $ORG_ALIAS"
