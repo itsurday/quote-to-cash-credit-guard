@@ -46,13 +46,7 @@ public class ArTestData {
      */
     public static Account sharedCustomer(String customerId) {
         Account account = unsharedCustomer(customerId);
-        insert as system new AccountShare(
-            AccountId = account.Id,
-            UserOrGroupId = integrationGroupId(),
-            AccountAccessLevel = 'Edit',
-            OpportunityAccessLevel = 'None',
-            CaseAccessLevel = 'None'
-        );
+        shareWithIntegration(account);
         return account;
     }
 
@@ -215,9 +209,11 @@ public class ArTestData {
      * so it owns the account; the intake persona still sees it through the group.
      */
     public static Account customerOwnedBy(Id owner, String customerId) {
-        Account account = sharedCustomer(customerId);
+        Account account = unsharedCustomer(customerId);
         account.OwnerId = owner;
         update as system account;
+        // After the owner change, which removes manual shares.
+        shareWithIntegration(account);
         return account;
     }
 
@@ -228,6 +224,16 @@ public class ArTestData {
             stored.OwnerId = owner;
         }
         update as system events;
+    }
+
+    private static void shareWithIntegration(Account account) {
+        insert as system new AccountShare(
+            AccountId = account.Id,
+            UserOrGroupId = integrationGroupId(),
+            AccountAccessLevel = 'Edit',
+            OpportunityAccessLevel = 'None',
+            CaseAccessLevel = 'None'
+        );
     }
 
     private static Id integrationGroupId() {

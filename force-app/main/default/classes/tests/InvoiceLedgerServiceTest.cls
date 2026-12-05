@@ -278,7 +278,9 @@ private class InvoiceLedgerServiceTest {
             OpportunityAccessLevel = 'None',
             CaseAccessLevel = 'None'
         );
-        ArTestData.post(integration, new List<Object>{ ArTestData.event('e1', 'C-414') });
+        Map<String, Object> pastDue = ArTestData.event('e1', 'C-414');
+        pastDue.put('type', 'INVOICE_PAST_DUE');
+        ArTestData.post(integration, new List<Object>{ pastDue });
 
         applyAs(integration, new List<String>{ 'e1' });
 
@@ -324,6 +326,8 @@ private class InvoiceLedgerServiceTest {
             Map<String, Object> payload = ArTestData.event('bulk-' + i, 'C-L' + invoice);
             payload.put('invoiceNumber', 'INV-L' + invoice);
             payload.put('sequence', i / 50 + 1);
+            // The last change puts every invoice past due, so that every account has to be written.
+            payload.put('type', i < 150 ? 'INVOICE_ISSUED' : 'INVOICE_PAST_DUE');
             batch.add(payload);
             keys.add('bulk-' + i);
         }

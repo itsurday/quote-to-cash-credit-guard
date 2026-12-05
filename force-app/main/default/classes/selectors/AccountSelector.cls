@@ -15,4 +15,15 @@ public inherited sharing class AccountSelector {
             WITH USER_MODE
         ];
     }
+
+    /** The credit fields of the given accounts, locked until the transaction ends. */
+    public static List<Account> lockCreditByIds(Set<Id> accountIds) {
+        return [
+            SELECT Credit_Hold__c, Credit_Status__c, Past_Due_Amount__c
+            FROM Account
+            WHERE Id IN :accountIds
+            WITH USER_MODE
+            FOR UPDATE
+        ];
+    }
 }

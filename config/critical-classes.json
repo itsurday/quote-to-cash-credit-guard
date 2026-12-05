@@ -1,4 +1,15 @@
 {
   "minimumPercent": 90,
-  "classes": ["ArEventResource", "ArEventIntakeService", "ArEventValidator", "AccountSelector"]
+  "classes": [
+    "ArEventResource",
+    "ArEventIntakeService",
+    "ArEventValidator",
+    "AccountSelector",
+    "InvoiceLedgerService",
+    "CreditPolicyService",
+    "ArSignalTriggerHandler",
+    "ArSignalTrigger",
+    "ArEventSelector",
+    "InvoiceSelector"
+  ]
 }
