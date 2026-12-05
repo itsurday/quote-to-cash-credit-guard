@@ -114,7 +114,28 @@ deploy_source() {
     queue_flags+=(--source-dir "force-app/main/default/$folder")
   done
   sf project deploy start --target-org "$ORG_ALIAS" "${queue_flags[@]}" --wait 30
-  sf project deploy start --target-org "$ORG_ALIAS" --source-dir force-app --wait 30
+
+  local source_flags=(--source-dir force-app)
+  if sla_process_exists; then
+    echo "The Collections SLA process is already in the org: it is not redeployed (ADR 0015)."
+    source_flags=()
+    for folder in force-app/main/default/*/; do
+      folder="${folder%/}"
+      [[ "$folder" == */entitlementProcesses ]] || source_flags+=(--source-dir "$folder")
+    done
+  fi
+  sf project deploy start --target-org "$ORG_ALIAS" "${source_flags[@]}" --wait 30
+}
+
+# Once a case or an entitlement has used a process, even a deleted one, the platform refuses to
+# update it.
+sla_process_exists() {
+  sf data query --target-org "$ORG_ALIAS" --json --query \
+    "SELECT Id FROM SlaProcess WHERE Name = 'Collections SLA'" |
+    node -e '
+    const input = require("node:fs").readFileSync(0, "utf8");
+    process.exit(JSON.parse(input).result.records.length > 0 ? 0 : 1);
+  '
 }
 
 assign_permission_sets() {
