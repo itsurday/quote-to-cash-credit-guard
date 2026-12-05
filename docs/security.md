@@ -32,7 +32,7 @@ approver needs both the permission set and the group.
 ## Who can see and change what
 
 R = read, C = create, E = edit, D = delete, `-` = nothing added. "Admin" is the user who runs
-`setup.sh` and holds `AR_Admin`; the System Administrator profile also has View All Data and Modify
+`setup.sh` and holds `AR_Admin` and `Finance_Approver`; the System Administrator profile also has View All Data and Modify
 All Data.
 
 | Data | Sales rep (`Sales_Rep_Credit_Read`) | Collections (`Collections_Agent`) | Finance (`Finance_Approver`) | Integration (`AR_Integration`) | Admin (`AR_Admin`) |

@@ -42,7 +42,8 @@ status. A boolean "approved" would survive a later change of the discount.
 ## Consequences
 
 - `setup.sh` must run again after `Finance_Approver` is granted or removed, and a step holds at most
-  25 approvers.
+  25 approvers. Checked in the org: the approvers of the active process can be changed while a
+  request is waiting; that request keeps the approvers it was sent to.
 - The source deploy alone is not a working gate: the approval process arrives with `setup.sh`.
 - A new scratch org has two full licences, so the admin who runs `setup.sh` also plays Finance. Apex
   tests need the other licence for the sales rep.
