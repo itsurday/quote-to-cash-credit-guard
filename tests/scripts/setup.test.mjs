@@ -29,7 +29,7 @@ case "$1 $2" in
       [[ "$FAKE_ORG_ANSWERS" == "true" ]]
     fi ;;
   "project deploy")
-    if [[ "$*" == *"--source-dir force-app --wait"* ]]; then
+    if [[ "$*" == *"/sharingRules --wait"* ]]; then
       echo x >> "$FAKE_SF_LOG.full"
       if (( $(wc -l < "$FAKE_SF_LOG.full") <= FAKE_DEPLOY_FAILURES )); then echo "$FAKE_DEPLOY_ERROR"; exit 1; fi
     fi ;;
@@ -143,12 +143,23 @@ describe("scripts/setup.sh", () => {
     const deploys = calls.split("\n").filter((line) => line.startsWith("project deploy start"));
     assert.match(deploys[0], /--source-dir force-app\/main\/default\/queues/);
     assert.doesNotMatch(deploys[0], /--source-dir force-app( |$)/);
-    assert.match(deploys[1], /--source-dir force-app /);
+    assert.match(deploys[1], /--source-dir force-app.main.default.classes( |$)/);
   });
 
   // A new org can still be recalculating sharing when the sharing rules arrive.
   const BUSY = "Opportunity.Opportunities_Finance: sharing operation already in progress";
-  const fullDeploys = (calls) => calls.match(/--source-dir force-app --wait/g)?.length ?? 0;
+  const fullDeploys = (calls) => calls.match(/sharingRules --wait/g)?.length ?? 0;
+
+  // The same deployment that makes accounts private starts a recalculation, and a failed deployment
+  // rolls both back, so the rules must follow in a deployment of their own.
+  test("deploys the sharing rules after everything else, on their own", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const deploys = calls.match(/^project deploy start.*$/gm);
+    assert.doesNotMatch(deploys[1], /sharingRules/);
+    assert.match(deploys[2], /--source-dir force-app.main.default.sharingRules --wait/);
+    assert.doesNotMatch(deploys[2], /classes/);
+  });
 
   test("deploys again while the org is still recalculating sharing", () => {
     const result = runSetup({ answers: true, deployFailures: 2, deployError: BUSY });
