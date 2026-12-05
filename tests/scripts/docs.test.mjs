@@ -49,13 +49,9 @@ describe("documents", () => {
   });
 
   test("the CPQ section says what is configured, how to load it and that it is the real package", () => {
-    const readme = read("README.md").replace(//g, "");
-    const section = readme.split("
-## CPQ (optional org)
-")[1]?.split("
-## ")[0] ?? "";
-    const text = section.replace(/
-/g, " ");
+    const readme = read("README.md").replace(/\r/g, "");
+    const section = readme.split("\n## CPQ (optional org)\n")[1]?.split("\n## ")[0] ?? "";
+    const text = section.replace(/\n/g, " ");
     for (const part of [
       "bash scripts/setup-cpq.sh",
       "bash scripts/cpq/load-catalog.sh",
