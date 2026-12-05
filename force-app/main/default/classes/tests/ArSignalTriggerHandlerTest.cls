@@ -123,6 +123,25 @@ private class ArSignalTriggerHandlerTest {
         Assert.areEqual(0, ArTestData.invoices().size());
     }
 
+    @IsTest
+    static void aFailureThatCannotBeRecordedAsksForARetry() {
+        twoStoredEvents('C-506');
+        User stranger = ArTestData.userWithoutAccess();
+        FakeDelivery delivery = new FakeDelivery(0);
+
+        try {
+            handleAs(stranger, delivery);
+            Assert.fail('Expected a RetryableException');
+        } catch (EventBus.RetryableException expected) {
+            Assert.isTrue(
+                expected.getMessage().startsWith('FAILURE_NOT_RECORDED'),
+                expected.getMessage()
+            );
+        }
+        Assert.areEqual(new List<String>(), delivery.checkpoints, 'Nothing may be skipped');
+        Assert.areEqual('ACCEPTED', ArTestData.storedEvent('e1').Status__c);
+    }
+
     private static User twoStoredEvents(String customerId) {
         User integration = ArTestData.integrationUser();
         ArTestData.sharedCustomer(customerId);
