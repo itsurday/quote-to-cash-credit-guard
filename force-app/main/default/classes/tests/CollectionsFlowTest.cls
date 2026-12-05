@@ -7,6 +7,7 @@
 private class CollectionsFlowTest {
     private static final String RECORD_TYPE = 'Collections';
     private static final String QUEUE = 'Collections';
+    private static final String SETTLED_QUEUE = 'Collections_Settled';
     private static final String PROCESS_NAME = 'Collections SLA';
     private static final String FIRST_CONTACT = 'First Contact';
     private static final String RESOLUTION = 'Resolution';
@@ -104,6 +105,38 @@ private class CollectionsFlowTest {
     }
 
     @IsTest
+    static void aCasePaidWhileItWaitsLeavesTheOmniChannelQueue() {
+        User agent = persona('Collections_Agent', 'Collections_Account_Access');
+        Account customer = ArTestData.unsharedCustomer('C-910');
+        Invoice__c invoice = invoice(customer, 'INV-910', 'Past_Due');
+        Assert.areEqual(1, routingRequests(onlyCase().Id), 'Omni-Channel has the case to push');
+
+        moveTo(invoice, 'Paid');
+
+        Case closed = onlyCase();
+        Assert.areEqual(0, routingRequests(closed.Id), 'A settled case must not reach an agent');
+        Assert.areEqual(queueId(SETTLED_QUEUE), closed.OwnerId);
+        System.runAs(agent) {
+            List<Case> seen = [SELECT Id FROM Case WHERE Id = :closed.Id WITH USER_MODE];
+            Assert.areEqual(1, seen.size(), 'The team still sees what was settled');
+        }
+    }
+
+    @IsTest
+    static void aCaseAnAgentTookStaysWithThatAgentWhenPaid() {
+        User agent = persona('Collections_Agent', 'Collections_Account_Access');
+        Account customer = ArTestData.unsharedCustomer('C-911');
+        Invoice__c invoice = invoice(customer, 'INV-911', 'Past_Due');
+        update as system new Case(Id = onlyCase().Id, OwnerId = agent.Id);
+
+        moveTo(invoice, 'Paid');
+
+        Case closed = onlyCase();
+        Assert.isTrue(closed.IsClosed);
+        Assert.areEqual(agent.Id, closed.OwnerId);
+    }
+
+    @IsTest
     static void aMilestoneTheAgentCompletedKeepsItsDate() {
         Account customer = ArTestData.unsharedCustomer('C-905');
         Invoice__c invoice = invoice(customer, 'INV-905', 'Past_Due');
@@ -178,6 +211,11 @@ private class CollectionsFlowTest {
         update as system invoices;
 
         Assert.areEqual(0, openCount(cases()));
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM PendingServiceRouting WITH SYSTEM_MODE],
+            'No settled case of a full batch waits for an agent'
+        );
     }
 
     @IsTest
@@ -371,10 +409,14 @@ private class CollectionsFlowTest {
     }
 
     private static Id queueId() {
+        return queueId(QUEUE);
+    }
+
+    private static Id queueId(String developerName) {
         Group queue = [
             SELECT Id
             FROM Group
-            WHERE DeveloperName = :QUEUE AND Type = 'Queue'
+            WHERE DeveloperName = :developerName AND Type = 'Queue'
             WITH SYSTEM_MODE
         ];
         return queue.Id;
