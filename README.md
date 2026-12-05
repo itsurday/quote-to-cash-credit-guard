@@ -107,7 +107,8 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
    the org:
 
    ```bash
-   sf data create record --target-org quote-to-cash-credit-guard --sobject Account      --values "Name='Synthetic Buyer' Credit_Status__c=Hold"
+   sf data create record --target-org quote-to-cash-credit-guard --sobject Account \
+     --values "Name='Synthetic Buyer' Credit_Status__c=Hold"
    ```
 
 2. Add an opportunity, then a quote with a line discounted by 20%.
