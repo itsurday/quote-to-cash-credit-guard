@@ -123,6 +123,14 @@ describe("scripts/setup.sh", () => {
     assert.ok(existsSync(join(directory, "secrets", "ar-integration.key")));
   });
 
+  test("makes the event subscriber run as the integration user", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const user = calls.indexOf("apex run --file scripts/apex/integration-user.apex");
+    const subscriber = calls.search(/project deploy start .*--metadata-dir \S+\/subscriber /);
+    assert.ok(user >= 0 && subscriber > user, calls);
+  });
+
   test("keeps the key it already has", () => {
     const first = runSetup({ answers: true });
     const keyFile = join(first.directory, "secrets", "ar-integration.key");

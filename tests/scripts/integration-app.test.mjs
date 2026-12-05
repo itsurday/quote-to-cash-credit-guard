@@ -1,6 +1,11 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { connectionDetails, injectCertificate } from "../../scripts/integration-app.mjs";
+import { readFileSync } from "node:fs";
+import {
+  connectionDetails,
+  injectCertificate,
+  injectUsername
+} from "../../scripts/integration-app.mjs";
 
 const PEM = "-----BEGIN CERTIFICATE-----\nQUJD\nREVG\n-----END CERTIFICATE-----\n";
 
@@ -26,6 +31,28 @@ describe("scripts/integration-app.mjs", () => {
       username: "u@example.com",
       consumerKey: "abc.123"
     });
+  });
+
+  test("configures the subscriber to run as the integration user, 200 events at a time", () => {
+    const template = readFileSync(
+      new URL(
+        "../../config/event-subscriber/platformEventSubscriberConfigs/ArSignalSubscriber.platformEventSubscriberConfig",
+        import.meta.url
+      ),
+      "utf8"
+    );
+    assert.ok(template.includes("<platformEventConsumer>ArSignalTrigger</platformEventConsumer>"));
+    assert.ok(template.includes("<batchSize>200</batchSize>"));
+    assert.ok(template.includes("<user>__USERNAME__</user>"));
+    const xml = injectUsername(template, { result: { records: [{ Username: "u@example.com" }] } });
+    assert.ok(xml.includes("<user>u@example.com</user>"));
+  });
+
+  test("refuses to configure a subscriber without an integration user", () => {
+    assert.throws(
+      () => injectUsername("<user>__USERNAME__</user>", { result: { records: [] } }),
+      /integration user/
+    );
   });
 
   test("fails loudly when the integration user is missing", () => {
