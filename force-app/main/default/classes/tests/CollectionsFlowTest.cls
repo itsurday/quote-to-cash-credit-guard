@@ -35,6 +35,12 @@ private class CollectionsFlowTest {
             Assert.isNotNull(milestone.TargetDate, 'The timer needs a target');
         }
         Assert.areEqual(240, milestones.get(FIRST_CONTACT).TargetResponseInMins);
+        CaseMilestone contact = milestones.get(FIRST_CONTACT);
+        // The clock runs in the collections business hours, not around the clock.
+        Assert.areEqual(
+            240 * 60 * 1000,
+            BusinessHours.diff(businessHoursId(), contact.StartDate, contact.TargetDate)
+        );
         // Five days of eight business hours.
         Assert.areEqual(2400, milestones.get(RESOLUTION).TargetResponseInMins);
     }
@@ -212,6 +218,20 @@ private class CollectionsFlowTest {
         Id caseId = onlyCase().Id;
 
         System.runAs(agent) {
+            Case seen = [
+                SELECT EntitlementId, Invoice__c, Entitlement.Name
+                FROM Case
+                WHERE Id = :caseId
+                WITH USER_MODE
+            ];
+            Assert.isNotNull(seen.EntitlementId, 'The agent sees the service level');
+            List<CaseMilestone> timers = [
+                SELECT TargetDate
+                FROM CaseMilestone
+                WHERE CaseId = :caseId
+                WITH USER_MODE
+            ];
+            Assert.areEqual(2, timers.size(), 'The agent sees the milestone timers');
             update as user new Case(Id = caseId, Status = 'Working');
         }
         System.runAs(outsider) {
@@ -290,7 +310,7 @@ private class CollectionsFlowTest {
     private static Map<String, CaseMilestone> milestonesOf(Id caseId) {
         Map<String, CaseMilestone> byName = new Map<String, CaseMilestone>();
         for (CaseMilestone milestone : [
-            SELECT CompletionDate, TargetDate, TargetResponseInMins, MilestoneType.Name
+            SELECT CompletionDate, StartDate, TargetDate, TargetResponseInMins, MilestoneType.Name
             FROM CaseMilestone
             WHERE CaseId = :caseId
             WITH SYSTEM_MODE
@@ -302,6 +322,16 @@ private class CollectionsFlowTest {
 
     private static List<Entitlement> entitlements() {
         return [SELECT Id FROM Entitlement WITH SYSTEM_MODE];
+    }
+
+    private static Id businessHoursId() {
+        BusinessHours hours = [
+            SELECT Id
+            FROM BusinessHours
+            WHERE Name = 'Collections Hours'
+            WITH SYSTEM_MODE
+        ];
+        return hours.Id;
     }
 
     private static Id queueId() {

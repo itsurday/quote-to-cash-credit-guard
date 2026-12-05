@@ -343,10 +343,12 @@ private class InvoiceLedgerServiceTest {
             Test.stopTest();
         }
 
-        // Events, customers and invoices; then the accounts and their past-due totals.
-        Assert.areEqual(5, queries);
-        // Invoices, accounts, events.
-        Assert.areEqual(3, statements);
+        // Ledger: events, customers and invoices; then the accounts and their past-due totals.
+        // Past-due Flow (ADR 0015): record type, open cases, queue, SLA process and entitlements.
+        // Each is one query for the whole batch.
+        Assert.areEqual(5 + 5, queries);
+        // Ledger: invoices, accounts, events. Flow: entitlements, cases.
+        Assert.areEqual(3 + 2, statements);
         List<Invoice__c> invoices = ArTestData.invoices();
         Assert.areEqual(50, invoices.size());
         Assert.areEqual(4, invoices[0].Last_Sequence__c);

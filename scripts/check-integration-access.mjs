@@ -67,6 +67,32 @@ export function findProcessingProblems({ event, invoices, integrationUser }) {
   return problems;
 }
 
+// The Flows must have done their work on the case of one invoice: opened it, or closed it again.
+export function findCaseProblems({ expected, cases, milestones, integrationUser }) {
+  if (cases.length !== 1) return [`Expected 1 case for the invoice, found ${cases.length}`];
+  const [found] = cases;
+  const problems = [];
+  if (milestones.length !== 2) {
+    problems.push(`Expected 2 milestones on the case, found ${milestones.length}`);
+  }
+  const waiting = milestones.filter((milestone) => !milestone.CompletionDate).length;
+  if (expected === "closed") {
+    if (!found.IsClosed) problems.push("The case is still open after payment");
+    if (waiting > 0) problems.push(`${waiting} milestone(s) not completed after payment`);
+    return problems;
+  }
+  if (found.IsClosed) problems.push("The case is already closed");
+  if (waiting !== milestones.length) problems.push("A milestone is already completed");
+  if (found.Owner.Type !== "Queue" || found.Owner.Name !== "Collections") {
+    problems.push(`The case belongs to ${found.Owner.Name}, not to the Collections queue`);
+  }
+  if (!found.EntitlementId) problems.push("The case has no entitlement");
+  if (found.CreatedBy.Username !== integrationUser) {
+    problems.push(`The case was created by ${found.CreatedBy.Username}, not the integration user`);
+  }
+  return problems;
+}
+
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 async function retry(attempts, milliseconds, label, action) {
@@ -102,13 +128,31 @@ const intakeInvoices = (key) =>
     `SELECT Id, Status__c, CreatedBy.Username FROM Invoice__c WHERE Invoice_Number__c = '${key}'`
   );
 
-// The intake check may have stopped before it stored anything. The invoice goes first, because it
-// blocks the deletion of its account.
-function removeIntakeRecords(key) {
+const invoiceCases = (key) =>
+  query(
+    "SELECT Id, IsClosed, EntitlementId, Owner.Name, Owner.Type, CreatedBy.Username " +
+      `FROM Case WHERE Invoice__r.Invoice_Number__c = '${key}'`
+  );
+
+const caseMilestones = (caseId) =>
+  query(`SELECT CompletionDate FROM CaseMilestone WHERE CaseId = '${caseId}'`);
+
+const storedEvents = (key) =>
+  query(`SELECT Id FROM AR_Event__c WHERE Invoice_Number__c = '${key}'`);
+
+// A check may have stopped anywhere. Cases and the invoice go first, because they point at the
+// others; the entitlement the Flow made goes before the account.
+function removeIntakeRecords(key, accountId) {
+  for (const { Id } of invoiceCases(key)) {
+    sf(`data delete record --sobject Case --record-id ${Id}`);
+  }
+  for (const { Id } of query(`SELECT Id FROM Entitlement WHERE AccountId = '${accountId}'`)) {
+    sf(`data delete record --sobject Entitlement --record-id ${Id}`);
+  }
   for (const { Id } of intakeInvoices(key)) {
     sf(`data delete record --sobject Invoice__c --record-id ${Id}`);
   }
-  for (const { Id } of intakeEvents(key)) {
+  for (const { Id } of storedEvents(key)) {
     sf(`data delete record --sobject AR_Event__c --record-id ${Id}`);
   }
 }
@@ -214,6 +258,39 @@ async function checkIntake(token, key) {
   console.log("ok: a new event is ACCEPTED, and DUPLICATE when sent again");
 }
 
+// The past-due notice and the payment, sent as the AR platform would send them.
+async function checkCollections(token, key, integrationUser) {
+  const send = async (suffix, type, sequence, openBalance) => {
+    const event = {
+      eventId: `${key}-${suffix}`,
+      type,
+      customerId: key,
+      invoiceNumber: key,
+      sequence,
+      openBalance
+    };
+    await expectStatus(
+      `post ${type}`,
+      200,
+      call(token, "POST", "/services/apexrest/ar/v1/events", { events: [event] })
+    );
+  };
+  const expectCase = async (expected) => {
+    await retry(DELIVERY_ATTEMPTS, DELIVERY_PAUSE_MS, "Waiting for the case", () => {
+      const cases = invoiceCases(key);
+      const milestones = cases.length === 1 ? caseMilestones(cases[0].Id) : [];
+      const problems = findCaseProblems({ expected, cases, milestones, integrationUser });
+      if (problems.length > 0) throw new Error(problems.join("; "));
+    });
+    console.log(`ok: the collections case is ${expected}, with its two milestones`);
+  };
+
+  await send("past-due", "INVOICE_PAST_DUE", 2, 250);
+  await expectCase("open");
+  await send("paid", "PAYMENT_APPLIED", 3, 0);
+  await expectCase("closed");
+}
+
 // Works on committed records and removes them afterwards, whatever happens.
 async function checkRecords(token, integrationUser) {
   const key = `CHECK-${Date.now()}`;
@@ -225,6 +302,7 @@ async function checkRecords(token, integrationUser) {
     await checkAccount(token, `/sobjects/Account/${account.id}`, key);
     await checkIntake(token, key);
     await checkProcessing(key, integrationUser);
+    await checkCollections(token, key, integrationUser);
     const created = await expectStatus(
       "create an AR event",
       201,
@@ -238,7 +316,7 @@ async function checkRecords(token, integrationUser) {
     );
   } finally {
     if (eventId) sf(`data delete record --sobject AR_Event__c --record-id ${eventId}`);
-    removeIntakeRecords(key);
+    removeIntakeRecords(key, account.id);
     sf(`data delete record --sobject Account --record-id ${account.id}`);
   }
 }

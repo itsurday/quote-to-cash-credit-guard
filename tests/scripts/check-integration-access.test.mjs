@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   adminCommand,
   findAccessProblems,
+  findCaseProblems,
   findIntakeProblems,
   findProcessingProblems
 } from "../../scripts/check-integration-access.mjs";
@@ -78,6 +79,69 @@ describe("findProcessingProblems", () => {
     const outcome = processed();
     outcome.invoices[0].CreatedBy.Username = "autoproc@00d";
     assert.match(findProcessingProblems(outcome).join(), /ran as autoproc@00d/);
+  });
+});
+
+describe("findCaseProblems", () => {
+  const user = "integration@example.com";
+  const opened = () => ({
+    expected: "open",
+    integrationUser: user,
+    cases: [
+      {
+        IsClosed: false,
+        EntitlementId: "550000000000001",
+        Owner: { Name: "Collections", Type: "Queue" },
+        CreatedBy: { Username: user }
+      }
+    ],
+    milestones: [{ CompletionDate: null }, { CompletionDate: null }]
+  });
+  const closed = () => {
+    const outcome = opened();
+    outcome.expected = "closed";
+    outcome.cases[0].IsClosed = true;
+    for (const milestone of outcome.milestones) milestone.CompletionDate = "2026-12-05T00:00:00Z";
+    return outcome;
+  };
+
+  test("accepts a queued case with its entitlement and two running milestones", () => {
+    assert.deepEqual(findCaseProblems(opened()), []);
+  });
+
+  test("accepts a closed case with both milestones completed", () => {
+    assert.deepEqual(findCaseProblems(closed()), []);
+  });
+
+  test("reports a missing case", () => {
+    const outcome = opened();
+    outcome.cases = [];
+    assert.match(findCaseProblems(outcome).join(), /Expected 1 case.*found 0/);
+  });
+
+  test("reports a case outside the queue, without entitlement, made by someone else", () => {
+    const outcome = opened();
+    outcome.cases[0] = {
+      IsClosed: false,
+      EntitlementId: null,
+      Owner: { Name: "Some Person", Type: "User" },
+      CreatedBy: { Username: "autoproc@00d" }
+    };
+    outcome.milestones = [];
+    const problems = findCaseProblems(outcome).join();
+    assert.match(problems, /Some Person/);
+    assert.match(problems, /no entitlement/);
+    assert.match(problems, /autoproc@00d/);
+    assert.match(problems, /2 milestones.*found 0/);
+  });
+
+  test("reports a case and a milestone that stayed open after payment", () => {
+    const outcome = closed();
+    outcome.cases[0].IsClosed = false;
+    outcome.milestones[1].CompletionDate = null;
+    const problems = findCaseProblems(outcome).join();
+    assert.match(problems, /still open/);
+    assert.match(problems, /1 milestone.*not completed/);
   });
 });
 

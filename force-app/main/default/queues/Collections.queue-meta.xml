@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Queue xmlns="http://soap.sforce.com/2006/04/metadata">
+    <doesSendEmailToMembers>false</doesSendEmailToMembers>
+    <name>Collections</name>
+    <queueMembers>
+        <publicGroups>
+            <publicGroup>Collections_Account_Access</publicGroup>
+        </publicGroups>
+    </queueMembers>
+    <queueRoutingConfig>Collections_Routing</queueRoutingConfig>
+    <queueSobject>
+        <sobjectType>Case</sobjectType>
+    </queueSobject>
+</Queue>

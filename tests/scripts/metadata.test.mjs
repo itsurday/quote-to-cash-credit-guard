@@ -319,7 +319,7 @@ describe("collections", () => {
     });
   }
 
-  const process = () => read("entitlementProcesses/collections sla.entitlementProcess-meta.xml");
+  const process = () => read("entitlementProcesses/Collections SLA.entitlementProcess-meta.xml");
 
   test("the SLA gives 4 business hours to first contact and 5 business days to resolution", () => {
     const minutes = Object.fromEntries(
@@ -355,7 +355,7 @@ describe("collections", () => {
 
   test("routing pushes to the most available agent through the case channel", () => {
     const routing = read("queueRoutingConfigs/Collections_Routing.queueRoutingConfig-meta.xml");
-    assert.equal(value(routing, "routingModel"), "MostAvailable");
+    assert.equal(value(routing, "routingModel"), "MOST_AVAILABLE");
     const channel = read("serviceChannels/Collections_Case.serviceChannel-meta.xml");
     assert.equal(value(channel, "relatedEntityType"), "Case");
     const available = read(

@@ -114,6 +114,16 @@ describe("scripts/setup.sh", () => {
     assert.match(calls, /org assign permset --name AR_Admin/);
   });
 
+  // The platform refuses an assignment rule that names a queue created in the same deployment.
+  test("deploys the queue before the rest of the source", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const deploys = calls.split("\n").filter((line) => line.startsWith("project deploy start"));
+    assert.match(deploys[0], /--source-dir force-app\/main\/default\/queues/);
+    assert.doesNotMatch(deploys[0], /--source-dir force-app( |$)/);
+    assert.match(deploys[1], /--source-dir force-app /);
+  });
+
   test("makes the admin a collections agent after the deploy", () => {
     const { status, stderr, calls } = runSetup({ answers: true });
     assert.equal(status, 0, stderr);

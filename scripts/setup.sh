@@ -22,10 +22,14 @@ ALLOW_CREATE="${ALLOW_CREATE:-true}"
 SECRETS_DIR="${SECRETS_DIR:-.secrets}"
 MIN_REMAINING=3
 
-# Assigned to the user who runs this script. A new org has no other person to approve quotes, so
-# this user also plays Finance. The integration user gets its own set below; the other persona sets
-# are for the people who play those roles.
-PERMISSION_SETS=(AR_Admin Finance_Approver)
+# Assigned to the user who runs this script. A new org has no other person to approve quotes or to
+# work collections cases, so this user also plays Finance and the collections agent. The integration
+# user gets its own set below; the other persona sets are for the people who play those roles.
+PERMISSION_SETS=(AR_Admin Finance_Approver Collections_Agent)
+
+# The assignment rule names the Collections queue, and the platform refuses it while the queue is
+# new in the same deployment. These folders are the queue and what it needs.
+QUEUE_FOLDERS=(groups serviceChannels queueRoutingConfigs queues)
 
 KEY_FILE="$SECRETS_DIR/ar-integration.key"
 CERT_FILE="$SECRETS_DIR/ar-integration.crt"
@@ -105,6 +109,11 @@ deploy_source() {
     echo "force-app holds no metadata yet. Nothing to deploy."
     return
   fi
+  local folder queue_flags=()
+  for folder in "${QUEUE_FOLDERS[@]}"; do
+    queue_flags+=(--source-dir "force-app/main/default/$folder")
+  done
+  sf project deploy start --target-org "$ORG_ALIAS" "${queue_flags[@]}" --wait 30
   sf project deploy start --target-org "$ORG_ALIAS" --source-dir force-app --wait 30
 }
 
@@ -127,6 +136,12 @@ assign_permission_sets() {
 create_integration_user() {
   step "Creating the integration user"
   sf apex run --file scripts/apex/integration-user.apex --target-org "$ORG_ALIAS" >/dev/null
+}
+
+# The group membership gives the queue and the account access. Permission sets are assigned above.
+join_collections_team() {
+  step "Making you a collections agent"
+  sf apex run --file scripts/apex/collections-agent.apex --target-org "$ORG_ALIAS" >/dev/null
 }
 
 make_work_dir() {
@@ -222,6 +237,7 @@ fi
 deploy_source
 assign_permission_sets
 create_integration_user
+join_collections_team
 make_work_dir
 configure_approval_process
 configure_event_subscriber
