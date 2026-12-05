@@ -11,6 +11,7 @@
         <field>Account_Past_Due_Amount__c</field>
         <field>Subtotal</field>
         <field>TotalPrice</field>
+        <field>GrandTotal</field>
         <field>Discount</field>
     </approvalPageFields>
     <approvalStep>

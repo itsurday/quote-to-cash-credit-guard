@@ -48,7 +48,7 @@
     <fieldUpdates>
         <fullName>Quote_Keep_Reviewed_Total</fullName>
         <field>Finance_Reviewed_Total__c</field>
-        <formula>TotalPrice</formula>
+        <formula>TotalPrice + BLANKVALUE(Tax, 0) + BLANKVALUE(ShippingHandling, 0)</formula>
         <name>Keep reviewed total</name>
         <notifyAssignee>false</notifyAssignee>
         <operation>Formula</operation>

@@ -5,7 +5,7 @@
     <formula>AND(
     ISPICKVAL(Finance_Approval_Status__c, &quot;Approved&quot;),
     Subtotal = Finance_Reviewed_Subtotal__c,
-    TotalPrice = Finance_Reviewed_Total__c,
+    TotalPrice + BLANKVALUE(Tax, 0) + BLANKVALUE(ShippingHandling, 0) = Finance_Reviewed_Total__c,
     OR(
         NOT(ISPICKVAL(Opportunity.Account.Credit_Status__c, &quot;Hold&quot;)),
         Finance_Reviewed_Credit_Status__c = &quot;Hold&quot;
