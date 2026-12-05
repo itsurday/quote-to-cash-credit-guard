@@ -108,6 +108,7 @@ function runSetup({
       FAKE_INSTALL_FAILS: String(installFails),
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets"),
+      CPQ_SECRETS_DIR: join(directory, "cpq-secrets"),
       PRICE_CHECK_DIR: join(directory, "price-check")
     }
   });
@@ -382,6 +383,13 @@ describe("scripts/setup-cpq.sh", () => {
       order,
       order.toSorted((a, b) => a - b)
     );
+  });
+
+  test("keeps its key pair apart, whatever SECRETS_DIR the caller has", () => {
+    const { status, stderr, directory } = runCpq();
+    assert.equal(status, 0, stderr);
+    assert.ok(existsSync(join(directory, "cpq-secrets", "ar-integration.connection.json")));
+    assert.ok(!existsSync(join(directory, "secrets")));
   });
 
   test("ends by having CPQ calculate a quote", () => {
