@@ -239,13 +239,32 @@ deploy_oauth_app() {
   echo "Connection details: $CONNECTION_FILE"
 }
 
+count_records() {
+  sf data query --target-org "$ORG_ALIAS" --json --query "$1" |
+    node -e '
+    const input = require("node:fs").readFileSync(0, "utf8");
+    console.log(JSON.parse(input).result.records.length);
+  '
+}
+
+# The synthetic customers, opportunities and quotes (scripts/generate-data.mjs). Invoices are not
+# loaded: they arrive as AR events, so that the integration user owns them. An import inserts, so it
+# runs only on an org that has none of the data.
 load_data() {
   step "Loading seed data"
-  if [[ ! -f data/plan.json ]]; then
-    echo "No data/plan.json yet."
+  local accounts quotes
+  accounts="$(count_records "SELECT Id FROM Account WHERE AR_Customer_Id__c LIKE 'AR-D%' LIMIT 1")"
+  if [[ "$accounts" == "0" ]]; then
+    sf data import tree --plan data/plan.json --target-org "$ORG_ALIAS"
     return
   fi
-  sf data import tree --plan data/plan.json --target-org "$ORG_ALIAS"
+  quotes="$(count_records "SELECT Id FROM Quote WHERE Opportunity.Account.AR_Customer_Id__c LIKE 'AR-D%' LIMIT 1")"
+  if [[ "$quotes" == "0" ]]; then
+    echo "The seed data is partly loaded: there are customers but no quotes. Delete the accounts" >&2
+    echo "whose AR_Customer_Id__c starts with AR-D, with their opportunities, and run again." >&2
+    exit 1
+  fi
+  echo "The seed data is already loaded."
 }
 
 if org_answers; then
