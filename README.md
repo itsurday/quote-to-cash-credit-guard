@@ -16,7 +16,7 @@ sales before a quote goes out, and opens collections cases with service-level mi
 | CPQ install spike | Done: **passed** |
 | Data model, credit policy, permission sets, integration user | Done ([security](docs/security.md)) |
 | REST intake: validation, idempotency, per-event answers, signal publish | Done ([contract](docs/api/ar-events.schema.json)) |
-| Event subscriber | Not built yet |
+| Event subscriber: ordered ledger, stale events, retries, credit status | Done ([ADR 0013](docs/adr/0013-subscriber-design.md)) |
 | Quote approval gate, collections cases and routing | Not built yet |
 | Replay CLI, synthetic data, demo | Not built yet |
 
@@ -37,13 +37,13 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 
 | Requirement | Where | State |
 |---|---|---|
-| Apex: bulk-safe, async | [Intake service](force-app/main/default/classes/ArEventIntakeService.cls): 200 events cost one query, one insert, one publish. Event subscriber next | Intake built |
+| Apex: bulk-safe, async | [Intake service](force-app/main/default/classes/ArEventIntakeService.cls): 200 events cost one query, one insert, one publish. [Ledger service](force-app/main/default/classes/InvoiceLedgerService.cls): row locks, five queries and three writes per delivery, checkpoints and capped retries | Built |
 | SOQL/SOSL | [Selector classes](force-app/main/default/classes/selectors/) in user mode | Started |
 | Flows | Collections case create and close | Planned |
 | Security and sharing model | [Who can see what](docs/security.md): private sharing, permission sets, sharing rules, `runAs` tests, live access check | Built |
 | Sales Cloud | Quote approval process and validation rule | Planned |
 | Service Cloud | Cases, entitlements, milestones, Omni-Channel | Planned |
-| REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish; subscriber and replay CLI next | Intake built |
+| REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber; replay CLI next | Intake and subscriber built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Started |
@@ -61,7 +61,8 @@ sf org open --target-org quote-to-cash-credit-guard
 ```
 
 The script deploys the source, gives you the `AR_Admin` permission set, creates the API-only
-integration user, and deploys the OAuth app it signs in with. The key pair is generated into
+integration user, makes the event subscriber run as that user, and deploys the OAuth app it signs in
+with. The key pair is generated into
 `.secrets/` (never committed). There is no seed data yet. It is safe to run again.
 
 The org is built from source. If it was last deployed from another copy of the repository, or changed
@@ -92,7 +93,11 @@ with `sf project deploy start --source-dir force-app --ignore-conflicts`, then r
 The answer lists every event as `ACCEPTED`, `DUPLICATE` or `REJECTED` with a reason:
 `{"results":[{"index":0,"eventId":"evt-0001","status":"ACCEPTED"}]}`. Rules:
 [JSON schema](docs/api/ar-events.schema.json); other answers:
-[architecture](docs/ARCHITECTURE.md#intake-answers). Nothing applies the events to invoices yet.
+[architecture](docs/ARCHITECTURE.md#intake-answers).
+
+A few seconds later the subscriber applies each accepted event to the invoice ledger and recalculates
+the account's credit status. The event record then reads `APPLIED`, `STALE` or `FAILED` with a
+reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-event-does-to-the-ledger).
 
 ## How to test
 
@@ -109,7 +114,7 @@ It prints one pass/fail table and keeps full logs in `test-results/verify/`. One
 npm test                        # Node tests
 npm run lint && npm run format:check
 bash scripts/run-apex-tests.sh  # Apex tests and the 90% gate on config/critical-classes.json
-node scripts/check-integration-access.mjs   # JWT sign-in as the integration user
+node scripts/check-integration-access.mjs   # JWT sign-in, one event posted and applied
 sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools \
   --config-file code-analyzer.yml --severity-threshold 2
 ```

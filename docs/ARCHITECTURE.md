@@ -1,8 +1,8 @@
 # Architecture
 
 This document describes the design from the approved spec. Built so far: the data model, the credit
-policy, the security model, the integration user and the REST intake. The other components are built by
-later tickets.
+policy, the security model, the integration user, the REST intake and the event subscriber with the
+ledger and credit status. The other components are built by later tickets.
 
 ## Problem
 
@@ -42,6 +42,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 | `ArEventResource` | Apex REST | Contract only: parse, call the service, serialise per-event results |
 | `ArEventIntakeService` | Apex | Validate, deduplicate by unique key, publish signals for new events |
 | `AR_Signal__e` | Platform event | Separates intake from processing |
+| `ArSignalTrigger`, `ArSignalTriggerHandler` | Apex | Take delivery, retry collisions, record failures, set checkpoints (ADR 0013) |
 | `InvoiceLedgerService` | Apex | Apply events to invoices in order, under a row lock |
 | `CreditPolicyService` | Apex | Derive credit status from `Credit_Policy__mdt` |
 | `ArEventValidator` | Apex | The event rules of `docs/api/ar-events.schema.json` |
@@ -92,6 +93,21 @@ Who can see and change each of these: [security.md](security.md).
 
 One request costs one query, one insert and one publish, whatever its size.
 
+### What an event does to the ledger
+
+| Event | Invoice | Account |
+|---|---|---|
+| `INVOICE_ISSUED` | Sets amount, due date and balance; `Open` | Credit recalculated |
+| `INVOICE_PAST_DUE` | Sets the balance; `Past_Due` | Credit recalculated |
+| `PAYMENT_APPLIED` | Sets the balance; a past-due invoice stays past due | Credit recalculated |
+| `CREDIT_HOLD_SET`, `CREDIT_HOLD_RELEASED` | Sets the balance | Sets or clears `Credit_Hold__c`; recalculated |
+
+An open balance of 0 always makes the invoice `Paid`. `Past_Due_Amount__c` is the sum of the open
+balances of the past-due invoices. The status is `Hold` when the hold flag is set or that sum reaches
+the hold threshold, `Watch` when it reaches the watch threshold, otherwise `Good`.
+
+One delivery costs five queries and at most three writes, whatever its size.
+
 The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, and the invoice's
 **absolute** open balance after the event. The design depends on this (ADR 0002).
 
@@ -134,3 +150,4 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 | [0010](adr/0010-external-client-app.md) | Sign in through an External Client App |
 | [0011](adr/0011-record-access.md) | Record access through sharing rules and public groups |
 | [0012](adr/0012-intake-insert-and-all-or-nothing.md) | Intake inserts instead of upserting, and keeps a batch whole |
+| [0013](adr/0013-subscriber-design.md) | How the subscriber applies events, fails and retries |

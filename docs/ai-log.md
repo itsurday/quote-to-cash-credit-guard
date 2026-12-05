@@ -89,3 +89,19 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   and `Pattern`) did not compile, and one test passed a null assert message.
 - **Checked:** tests written first against compiling stubs (24 of 26 new Apex tests failed), then run
   in the scratch org, and one event posted twice to the real endpoint as the integration user.
+
+## 2026-12-05: Event subscriber and ledger (Claude Code)
+
+- **Asked:** the platform event subscriber: ordered ledger, stale events, retries, credit status, and
+  a running user set in metadata.
+- **Wrong tests, written by the AI before the code:** one fixture changed an account's owner after
+  sharing it, which removes the share; two tests expected an account write for a newly issued invoice,
+  which changes no credit field. Corrected the fixtures, not the code.
+- **Wrong code, caught by the compiler:** a constant `HOLD` and a parameter `hold` are the same name
+  in Apex.
+- **Wrong assumption, caught only on a real delivery:** all tests passed and the subscriber
+  configuration deployed, but the live check showed the trigger still running as Automated Process.
+  A running subscription keeps its user until it restarts; `setup.sh` now restarts it the first time.
+- **Added after review:** a retry when writing the failure reason itself fails.
+- **Checked:** tests written first against compiling stubs, Apex tests and the coverage gate in the
+  scratch org, and a posted event applied by the integration user.

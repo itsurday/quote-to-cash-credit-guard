@@ -1,6 +1,6 @@
 # Security and sharing
 
-Status: data model, access and the REST intake are built. The event subscriber, quote approval and
+Status: data model, access, the REST intake and the event subscriber are built. Quote approval and
 collections routing are not built yet; their access is added with them.
 
 ## Org-wide defaults
@@ -81,6 +81,26 @@ Create on `AR_Signal__e`. The input is untrusted: every property is type and pat
 properties are refused, a batch holds at most 200 events, and an error answer carries no internal
 message.
 
+## The event subscriber
+
+`ArSignalTrigger` runs as the integration user, not as Automated Process
+(`PlatformEventSubscriberConfig`, rendered per org by `setup.sh`, [ADR 0013](adr/0013-subscriber-design.md)).
+It therefore has exactly the access in the table above.
+
+| Class | Sharing keyword | Why |
+|---|---|---|
+| `ArSignalTriggerHandler`, `InvoiceLedgerService` | `with sharing` | Works only on what the subscriber's user can see |
+| `CreditPolicyService` | `with sharing` | An account that is not shared is reported, not written |
+| `ArEventSelector`, `InvoiceSelector` | `inherited sharing` | The caller decides sharing; queries are `WITH USER_MODE` |
+
+Nothing runs in system mode. A signal carries only an event key: publishing one cannot put data in the
+ledger, it can only ask for a stored `ACCEPTED` event to be applied. Payloads are validated again
+when read, because a stored event can be edited. An event for one customer cannot change another
+customer's invoice.
+
+`Test.getEventBus().deliver()` runs the trigger as Automated Process in tests, so the delivered tests
+give that user a copy of the integration grants. The live check proves the real running user.
+
 ## Secrets
 
 The first run of `setup.sh` creates a key pair in `.secrets/` (ignored by Git). The private key never
@@ -94,7 +114,7 @@ prints neither the key nor an access token.
 |---|---|---|
 | Static metadata checks | `npm test` | Permission sets, sharing settings and the OAuth policy as committed |
 | Persona tests | `bash scripts/run-apex-tests.sh` | `System.runAs` as each persona in user mode: what is allowed and what is refused |
-| Live access check | `node scripts/check-integration-access.mjs` | The real integration user: JWT sign-in, sharing rule on a committed record, refusals, and one event posted twice to the endpoint |
+| Live access check | `node scripts/check-integration-access.mjs` | The real integration user: JWT sign-in, sharing rule on a committed record, refusals, one event posted twice to the endpoint, and that event applied by the subscriber as the integration user |
 
 Criteria sharing rules run after a commit, so Apex tests cannot exercise them. The persona tests share
 their records with the group by hand; the live check proves the integration rule itself. The
@@ -110,6 +130,10 @@ collections and finance rules have the same shape but no live check yet.
 - Stored payloads, rejected ones included, are kept as received and have no retention rule. A sender
   that keeps sending different bad payloads adds rows; the app sets no rate limit of its own beyond
   the org's API limits.
+- A `FAILED` reason holds the platform's error message, which can name fields and record IDs. Only
+  users who can read `AR_Event__c` see it.
+- An event the integration user cannot see, because an admin posted it, stays `ACCEPTED`
+  ([ADR 0013](adr/0013-subscriber-design.md)).
 - No permission set or sharing rule yet decides which **cases** a collections agent sees. Cases are
   private; the collections queue arrives with the Service Cloud work.
 - The integration user owns the events it creates and may edit them, including their status. There is
