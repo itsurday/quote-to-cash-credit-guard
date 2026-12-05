@@ -13,6 +13,9 @@ Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision ge
 | Scratch org: create or reuse, deploy | `bash scripts/setup.sh` |
 | Apex tests and coverage gate | `bash scripts/run-apex-tests.sh` |
 | Live check of the integration user | `node scripts/check-integration-access.mjs` |
+| Regenerate the synthetic data | `npm run generate-data` |
+| Replay a fixture and compare | `npm run replay -- fixtures/demo.json` |
+| Demo from a clean state, twice (deletes demo records) | `bash scripts/check-demo.sh` |
 | Code Analyzer | `sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools --config-file code-analyzer.yml --severity-threshold 2` |
 
 ## Rules

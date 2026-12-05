@@ -19,7 +19,8 @@ sales before a quote goes out, and opens collections cases with service-level mi
 | Event subscriber: ordered ledger, stale events, retries, credit status | Done ([ADR 0013](docs/adr/0013-subscriber-design.md)) |
 | Quote approval gate: credit fields on Quote, Finance approval, validation rules | Done ([ADR 0014](docs/adr/0014-quote-gate.md)) |
 | Collections cases: Flows, SLA milestones, queue, Omni-Channel, console | Done ([ADR 0015](docs/adr/0015-collections-cases.md)) |
-| Replay CLI, synthetic data, demo | Not built yet |
+| Synthetic data, replay CLI, demo fixtures | Done ([ADR 0016](docs/adr/0016-synthetic-data-and-replay.md)) |
+| Demo script, one-pager | Not built yet |
 
 ## Problem
 
@@ -39,12 +40,12 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 | Requirement | Where | State |
 |---|---|---|
 | Apex: bulk-safe, async | [Intake service](force-app/main/default/classes/ArEventIntakeService.cls): 200 events cost one query, one insert, one publish. [Ledger service](force-app/main/default/classes/InvoiceLedgerService.cls): row locks, five queries and three writes per delivery, checkpoints and capped retries | Built |
-| SOQL/SOSL | [Selector classes](force-app/main/default/classes/selectors/) in user mode | Started |
+| SOQL/SOSL | [Selector classes](force-app/main/default/classes/selectors/) in user mode, aggregate past-due totals; [SOSL customer lookup](tools/replay/salesforce.mjs) with escaped input | Built |
 | Flows | Record-triggered [create](force-app/main/default/flows/Collections_Case_On_Past_Due.flow-meta.xml) and [close](force-app/main/default/flows/Collections_Case_Close_On_Paid.flow-meta.xml) of collections cases, [tested from Apex](force-app/main/default/classes/tests/CollectionsFlowTest.cls) | Built |
 | Security and sharing model | [Who can see what](docs/security.md): private sharing, permission sets, sharing rules, `runAs` tests, live access check | Built |
 | Sales Cloud | [Quote gate](docs/adr/0014-quote-gate.md): cross-object formulas, [approval process](config/approval-process), validation rules, layouts; [tests as a sales rep](force-app/main/default/classes/tests/QuoteGateTest.cls) | Built |
 | Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
-| REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber; replay CLI next | Intake and subscriber built |
+| REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Started |
@@ -67,11 +68,35 @@ is), gives you the `AR_Admin`, `Finance_Approver` and
 integration user, deploys the quote approval process with the holders of
 `Finance_Approver` as approvers, makes the event subscriber run as the integration user, and deploys
 the OAuth app that user signs in with. The key pair is generated into
-`.secrets/` (never committed). There is no seed data yet. It is safe to run again.
+`.secrets/` (never committed). It then loads the synthetic seed once: 40 customers, with opportunities
+and quotes for 15. It is safe to run again.
 
 The org is built from source. If it was last deployed from another copy of the repository, or changed
 in Setup, the deploy stops with a conflict. Retrieve the changes you want to keep, or overwrite them
 with `sf project deploy start --source-dir force-app --ignore-conflicts`, then run the script again.
+
+## Replay the demo
+
+```bash
+npm run replay -- fixtures/demo.json          # 372 events: repeats, reordering, unknown customers
+npm run replay -- fixtures/demo.json          # again: all duplicates, the same balances
+npm run replay -- fixtures/demo-payment.json  # pays one past-due invoice: its case closes
+npm run replay -- --find AR-D001              # SOSL lookup by customer ID or name
+```
+
+The command signs in as the integration user, posts batches of 200, waits for the subscriber, prints
+the counts with every stale, failed and rejected event, and compares invoices and accounts with the
+fixture's `.expected.json`. It exits with 1 on any difference. A first run into a clean org answers
+336 `ACCEPTED`, 34 `DUPLICATE` and 2 `REJECTED`, and 17 events end `STALE`.
+
+After the payment, `demo.json` no longer matches. To start again (this deletes the replayed invoices,
+cases and events, all synthetic):
+
+```bash
+sf apex run --file scripts/apex/reset-demo.apex --target-org quote-to-cash-credit-guard
+```
+
+The data comes from `npm run generate-data` (fixed seed, same files every time; nothing is real).
 
 ## Send events
 
@@ -143,7 +168,7 @@ Everything at once, against the project scratch org (create it first with `scrip
 
 ```bash
 bash scripts/verify-local.sh    # lint, format, Node tests, Code Analyzer, deploy, Apex tests, gate,
-                                # and a live check of the integration user
+                                # a live check of the integration user and the demo replay
 ```
 
 It prints one pass/fail table and keeps full logs in `test-results/verify/`. One check at a time:
@@ -153,6 +178,7 @@ npm test                        # Node tests
 npm run lint && npm run format:check
 bash scripts/run-apex-tests.sh  # Apex tests and the 90% gate on config/critical-classes.json
 node scripts/check-integration-access.mjs   # JWT sign-in, events applied, a case opened and closed
+bash scripts/check-demo.sh                  # resets the demo records, replays twice, compares
 sf code-analyzer run --workspace . --target force-app --target scripts --target tests --target tools \
   --config-file code-analyzer.yml --severity-threshold 2
 ```

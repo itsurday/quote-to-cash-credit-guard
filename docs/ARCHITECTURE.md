@@ -2,8 +2,8 @@
 
 This document describes the design from the approved spec. Built so far: the data model, the credit
 policy, the security model, the integration user, the REST intake, the event subscriber with the
-ledger and credit status, the quote gate and the collections cases. The replay CLI is built by a
-later ticket.
+ledger and credit status, the quote gate, the collections cases, the synthetic data and the replay
+CLI.
 
 ## Problem
 
@@ -39,7 +39,8 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 
 | Component | Kind | Responsibility |
 |---|---|---|
-| `tools/replay` | Node CLI | Plays the AR system: sends fixtures, prints a summary, compares balances |
+| `tools/replay` | Node CLI | Plays the AR system: sends fixtures, prints a summary, compares balances; SOSL customer lookup |
+| `scripts/generate-data.mjs` | Node script | Seeded synthetic customers, event stream and expected result (ADR 0016) |
 | `ArEventResource` | Apex REST | Contract only: parse, call the service, serialise per-event results |
 | `ArEventIntakeService` | Apex | Validate, deduplicate by unique key, publish signals for new events |
 | `AR_Signal__e` | Platform event | Separates intake from processing |
@@ -189,3 +190,4 @@ the integration user on committed records. See [ADR 0015](adr/0015-collections-c
 | [0013](adr/0013-subscriber-design.md) | How the subscriber applies events, fails and retries |
 | [0014](adr/0014-quote-gate.md) | The quote gate is configuration |
 | [0015](adr/0015-collections-cases.md) | Collections cases are Flows, an entitlement process and queue routing |
+| [0016](adr/0016-synthetic-data-and-replay.md) | Synthetic data, and a replay that checks itself |

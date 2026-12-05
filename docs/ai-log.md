@@ -139,3 +139,19 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Checked:** tests written first, Apex tests in the scratch org, the live check with the integration
   user, and one run in a headless browser: Available, case pushed, accepted, milestones visible.
 
+
+## 2026-12-05: Synthetic data and replay (Claude Code)
+
+- **Asked:** a seeded data generator, a replay CLI that compares the org with an expected file, and
+  one-step seed loading.
+- **Changed from the obvious design:** invoices are not seeded. Imported by an admin, they could not
+  be updated by the integration user, so every invoice arrives as an event (ADR 0016).
+- **Constrained on purpose:** random reordering could swap a hold event or lose a past-due balance and
+  quietly change the demo's story, so only pairs of invoices that end paid are swapped.
+- **Not trusted:** the expected file is computed by a model whose rules are tested by hand, never
+  exported from the org it checks.
+- **A test that could pass while proving nothing:** a shell edit silently dropped the backslashes of a
+  regular expression, so it would have matched any output. Found by printing the edited lines. An
+  earlier edit with the same cause had changed nothing at all, which a failing check count showed.
+- **Checked:** tests written first against a stand-in org, then two live replays from a reset org, both
+  matching 150 invoices and 40 accounts, and the demo payment closing its case and milestones.

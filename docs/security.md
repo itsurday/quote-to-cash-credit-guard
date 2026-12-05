@@ -159,6 +159,17 @@ Left open, and accepted:
 - An agent can complete a milestone or close a case while the invoice is still past due.
 - Omni-Channel presence follows the permission set; there is no separate supervisor role.
 
+## The replay CLI and the demo data
+
+`tools/replay` runs with the integration user's access and nothing more: it posts events and reads
+`AR_Event__c`, `Invoice__c` and `Account`. Only identifiers that match the contract go into its SOQL,
+and every SOSL reserved character in a search term is escaped. It prints no token. It sends whatever
+fixture file it is given to the org in `.secrets/`, so use it with synthetic data only.
+
+`scripts/apex/reset-demo.apex` runs as the admin and deletes only records of the synthetic keys
+(`INV-D`, `INV-X`, `AR-D`). `scripts/check-demo.sh`, and so `verify-local.sh`, runs it first: do not
+use those prefixes for anything you want to keep.
+
 ## Secrets
 
 The first run of `setup.sh` creates a key pair in `.secrets/` (ignored by Git). The private key never
