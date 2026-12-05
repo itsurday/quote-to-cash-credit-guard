@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns>
+        <field>CUST_NAME</field>
+    </columns>
+    <columns>
+        <field>AR_Event__c.Type__c</field>
+    </columns>
+    <columns>
+        <field>AR_Event__c.Customer_Id__c</field>
+    </columns>
+    <columns>
+        <field>AR_Event__c.Invoice_Number__c</field>
+    </columns>
+    <columns>
+        <field>AR_Event__c.Reason__c</field>
+    </columns>
+    <description>Every event from the accounts-receivable platform by status. Rejected and failed events carry their reason.</description>
+    <format>Summary</format>
+    <groupingsDown>
+        <dateGranularity>Day</dateGranularity>
+        <field>AR_Event__c.Status__c</field>
+        <sortOrder>Asc</sortOrder>
+    </groupingsDown>
+    <name>AR Integration Health</name>
+    <reportType>CustomEntity$AR_Event__c</reportType>
+    <scope>organization</scope>
+    <showDetails>true</showDetails>
+    <timeFrameFilter>
+        <dateColumn>CUST_CREATED_DATE</dateColumn>
+        <interval>INTERVAL_CUSTOM</interval>
+    </timeFrameFilter>
+</Report>

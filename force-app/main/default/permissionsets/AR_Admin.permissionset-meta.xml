@@ -159,4 +159,8 @@
         <object>Invoice__c</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
+    <tabSettings>
+        <tab>AR_Event__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
 </PermissionSet>
