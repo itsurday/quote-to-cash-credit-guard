@@ -15,6 +15,8 @@ case "$1 $2" in
   "data query")
     if [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_SUBSCRIBERS}}"
+    elif [[ "$*" == *"FROM PermissionSetAssignment"* ]]; then
+      echo '{"status":0,"result":{"records":[{"Assignee":{"Username":"finance@example.com"}}]}}'
     elif [[ "$*" == *"FROM User"* ]]; then
       echo '{"status":0,"result":{"records":[{"Username":"ar.integration.00d@qtc-guard.example.com"}]}}'
     else
@@ -149,6 +151,16 @@ describe("scripts/setup.sh", () => {
     const { status, stderr, calls } = runSetup({ answers: true, subscribers: [{ Id: "7p1" }] });
     assert.equal(status, 0, stderr);
     assert.equal(calls.includes("/paused-trigger"), false, calls);
+  });
+
+  // The approvers are the people who hold the set, so it is assigned before they are read.
+  test("deploys the approval process for whoever holds Finance_Approver", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const assigned = calls.indexOf("org assign permset --name Finance_Approver");
+    const read = calls.indexOf("FROM PermissionSetAssignment");
+    const deployed = calls.search(/project deploy start .*--metadata-dir \S+\/approval /);
+    assert.ok(assigned >= 0 && read > assigned && deployed > read, calls);
   });
 
   test("keeps the key it already has", () => {

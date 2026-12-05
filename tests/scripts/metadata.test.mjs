@@ -248,3 +248,48 @@ describe("permission sets", () => {
     }
   });
 });
+
+describe("the quote gate", () => {
+  const QUOTE_FIELDS = [
+    "Account_Credit_Status__c",
+    "Account_Past_Due_Amount__c",
+    "Needs_Finance_Approval__c",
+    "Finance_Approval_Status__c",
+    "Finance_Approval_Current__c",
+    "Finance_Reviewed_Subtotal__c",
+    "Finance_Reviewed_Total__c",
+    "Finance_Reviewed_Credit_Status__c"
+  ];
+
+  // Only the approval process writes the decision. A grant of edit anywhere would let someone forge it.
+  test("no permission set may edit a quote gate field", () => {
+    for (const name of PERMISSION_SETS) {
+      const forged = editable(name).filter((grant) => grant.field.startsWith("Quote."));
+      assert.deepEqual(forged, [], name);
+    }
+  });
+
+  for (const name of ["Sales_Rep_Credit_Read", "Finance_Approver", "AR_Admin"]) {
+    test(`${name} reads every quote gate field`, () => {
+      const readable = fieldGrants(name)
+        .filter((grant) => grant.readable)
+        .map((grant) => grant.field);
+      const missing = QUOTE_FIELDS.filter((wanted) => !readable.includes(`Quote.${wanted}`));
+      assert.deepEqual(missing, []);
+    });
+  }
+
+  for (const [object, layout] of [
+    ["Quote", "Quote-Quote Layout"],
+    ["Account", "Account-Account Layout"]
+  ]) {
+    test(`the ${object} layout shows credit fields read-only`, () => {
+      const items = blocks(read(`layouts/${layout}.layout-meta.xml`), "layoutItems");
+      const credit = items.filter((item) =>
+        /Credit|Past_Due|Finance/.test(value(item, "field") ?? "")
+      );
+      assert.ok(credit.length >= 2, "credit fields are on the layout");
+      for (const item of credit) assert.equal(value(item, "behavior"), "Readonly", item);
+    });
+  }
+});
