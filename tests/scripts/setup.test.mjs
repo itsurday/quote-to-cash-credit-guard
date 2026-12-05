@@ -13,7 +13,9 @@ const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
   "data query")
-    if [[ "$*" == *"FROM User"* ]]; then
+    if [[ "$*" == *"FROM PlatformEventSubscriberConfig"* ]]; then
+      echo "{\"status\":0,\"result\":{\"records\":$FAKE_SUBSCRIBERS}}"
+    elif [[ "$*" == *"FROM User"* ]]; then
       echo '{"status":0,"result":{"records":[{"Username":"ar.integration.00d@qtc-guard.example.com"}]}}'
     else
       [[ "$FAKE_ORG_ANSWERS" == "true" ]]
@@ -39,6 +41,7 @@ function runSetup({
   allowCreate = true,
   apexFails = false,
   assignError = "",
+  subscribers = [],
   directory = mkdtempSync(join(tmpdir(), "setup-test-"))
 } = {}) {
   const log = join(directory, "calls.log");
@@ -58,6 +61,7 @@ function runSetup({
       FAKE_REMAINING: String(remaining),
       FAKE_APEX_FAILS: String(apexFails),
       FAKE_ASSIGN_ERROR: assignError,
+      FAKE_SUBSCRIBERS: JSON.stringify(subscribers),
       // Keys and connection details go to the throwaway folder, never to the project's .secrets.
       SECRETS_DIR: join(directory, "secrets")
     }
@@ -129,6 +133,22 @@ describe("scripts/setup.sh", () => {
     const user = calls.indexOf("apex run --file scripts/apex/integration-user.apex");
     const subscriber = calls.search(/project deploy start .*--metadata-dir \S+\/subscriber /);
     assert.ok(user >= 0 && subscriber > user, calls);
+  });
+
+  // A running subscription keeps its old user until it is stopped and started again.
+  test("restarts the subscription after it configures a subscriber for the first time", () => {
+    const { status, stderr, calls } = runSetup({ answers: true });
+    assert.equal(status, 0, stderr);
+    const configured = calls.indexOf("/subscriber ");
+    const paused = calls.indexOf("/paused-trigger ");
+    const started = calls.lastIndexOf("--source-dir force-app/main/default/triggers");
+    assert.ok(configured >= 0 && paused > configured && started > paused, calls);
+  });
+
+  test("leaves a configured subscription running", () => {
+    const { status, stderr, calls } = runSetup({ answers: true, subscribers: [{ Id: "7p1" }] });
+    assert.equal(status, 0, stderr);
+    assert.equal(calls.includes("/paused-trigger"), false, calls);
   });
 
   test("keeps the key it already has", () => {

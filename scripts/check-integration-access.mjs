@@ -14,6 +14,9 @@ const LOGIN_ATTEMPTS = 20;
 const LOGIN_PAUSE_MS = 30_000;
 const SHARE_ATTEMPTS = 12;
 const SHARE_PAUSE_MS = 5_000;
+// The subscriber is asynchronous; it normally runs within seconds.
+const DELIVERY_ATTEMPTS = 24;
+const DELIVERY_PAUSE_MS = 5_000;
 
 export function findAccessProblems({ event, account }) {
   const problems = [];
@@ -46,6 +49,24 @@ export function findIntakeProblems(first, second) {
   });
 }
 
+// The posted event must have been applied by the subscriber, running as the integration user.
+export function findProcessingProblems({ event, invoices, integrationUser }) {
+  const problems = [];
+  if (event.Status__c !== "APPLIED") {
+    const reason = event.Reason__c ? ` (${event.Reason__c})` : "";
+    problems.push(`The event ended as ${event.Status__c}, not APPLIED${reason}`);
+  }
+  if (invoices.length !== 1) {
+    problems.push(`Expected 1 invoice for the event, found ${invoices.length}`);
+    return problems;
+  }
+  const creator = invoices[0].CreatedBy.Username;
+  if (creator !== integrationUser) {
+    problems.push(`The subscriber ran as ${creator}, not as the integration user`);
+  }
+  return problems;
+}
+
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 async function retry(attempts, milliseconds, label, action) {
@@ -73,12 +94,39 @@ function sf(command) {
   return JSON.parse(output).result;
 }
 
-// The intake check may have stopped before it stored anything.
-function removeIntakeEvent(key) {
-  const query = `SELECT Id FROM AR_Event__c WHERE Event_Key__c = '${key}-intake'`;
-  for (const { Id } of sf(`data query --query "${query}"`).records) {
+const query = (soql) => sf(`data query --query "${soql}"`).records;
+const intakeEvents = (key) =>
+  query(`SELECT Id, Status__c, Reason__c FROM AR_Event__c WHERE Event_Key__c = '${key}-intake'`);
+const intakeInvoices = (key) =>
+  query(
+    `SELECT Id, Status__c, CreatedBy.Username FROM Invoice__c WHERE Invoice_Number__c = '${key}'`
+  );
+
+// The intake check may have stopped before it stored anything. The invoice goes first, because it
+// blocks the deletion of its account.
+function removeIntakeRecords(key) {
+  for (const { Id } of intakeInvoices(key)) {
+    sf(`data delete record --sobject Invoice__c --record-id ${Id}`);
+  }
+  for (const { Id } of intakeEvents(key)) {
     sf(`data delete record --sobject AR_Event__c --record-id ${Id}`);
   }
+}
+
+// Only a real delivery shows which user the platform runs the subscriber as.
+async function checkProcessing(key, integrationUser) {
+  const event = await retry(DELIVERY_ATTEMPTS, DELIVERY_PAUSE_MS, "Waiting for delivery", () => {
+    const found = intakeEvents(key)[0];
+    if (!found || found.Status__c === "ACCEPTED") throw new Error("the event is not processed yet");
+    return found;
+  });
+  const problems = findProcessingProblems({
+    event,
+    invoices: intakeInvoices(key),
+    integrationUser
+  });
+  if (problems.length > 0) throw new Error(problems.join("; "));
+  console.log("ok: the subscriber applied the event as the integration user");
 }
 
 async function call(token, method, path, body) {
@@ -167,7 +215,7 @@ async function checkIntake(token, key) {
 }
 
 // Works on committed records and removes them afterwards, whatever happens.
-async function checkRecords(token) {
+async function checkRecords(token, integrationUser) {
   const key = `CHECK-${Date.now()}`;
   const account = sf(
     `data create record --sobject Account --values "Name='Access check' AR_Customer_Id__c=${key}"`
@@ -176,6 +224,7 @@ async function checkRecords(token) {
   try {
     await checkAccount(token, `/sobjects/Account/${account.id}`, key);
     await checkIntake(token, key);
+    await checkProcessing(key, integrationUser);
     const created = await expectStatus(
       "create an AR event",
       201,
@@ -189,7 +238,7 @@ async function checkRecords(token) {
     );
   } finally {
     if (eventId) sf(`data delete record --sobject AR_Event__c --record-id ${eventId}`);
-    removeIntakeEvent(key);
+    removeIntakeRecords(key);
     sf(`data delete record --sobject Account --record-id ${account.id}`);
   }
 }
@@ -202,7 +251,7 @@ async function main() {
   console.log("ok: JWT bearer login as the integration user");
 
   await checkSchema(token);
-  await checkRecords(token);
+  await checkRecords(token, login.connection.username);
   console.log("Integration user access: as documented.");
 }
 

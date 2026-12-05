@@ -53,7 +53,7 @@ function render(certificateFile, output) {
 
 function subscriber(userQueryFile, output) {
   cpSync(SUBSCRIBER_TEMPLATE, output, { recursive: true });
-  const file = join(output, "platformEventSubscriberConfigs", SUBSCRIBER_CONFIG);
+  const file = join(output, "PlatformEventSubscriberConfigs", SUBSCRIBER_CONFIG);
   const userQuery = JSON.parse(readFileSync(userQueryFile, "utf8"));
   writeFileSync(file, injectUsername(readFileSync(file, "utf8"), userQuery));
 }

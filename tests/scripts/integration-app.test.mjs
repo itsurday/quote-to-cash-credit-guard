@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import {
   connectionDetails,
   injectCertificate,
-  injectUsername
+  injectUsername,
+  pausedTrigger
 } from "../../scripts/integration-app.mjs";
 
 const PEM = "-----BEGIN CERTIFICATE-----\nQUJD\nREVG\n-----END CERTIFICATE-----\n";
@@ -36,7 +37,7 @@ describe("scripts/integration-app.mjs", () => {
   test("configures the subscriber to run as the integration user, 200 events at a time", () => {
     const template = readFileSync(
       new URL(
-        "../../config/event-subscriber/platformEventSubscriberConfigs/ArSignalSubscriber.platformEventSubscriberConfig",
+        "../../config/event-subscriber/PlatformEventSubscriberConfigs/ArSignalSubscriber.platformEventSubscriberConfig",
         import.meta.url
       ),
       "utf8"
@@ -53,6 +54,12 @@ describe("scripts/integration-app.mjs", () => {
       () => injectUsername("<user>__USERNAME__</user>", { result: { records: [] } }),
       /integration user/
     );
+  });
+
+  test("renders the trigger as inactive, to stop its subscription", () => {
+    const meta = "<ApexTrigger><status>Active</status></ApexTrigger>";
+    assert.equal(pausedTrigger(meta), "<ApexTrigger><status>Inactive</status></ApexTrigger>");
+    assert.throws(() => pausedTrigger("<ApexTrigger/>"), /status/);
   });
 
   test("fails loudly when the integration user is missing", () => {
