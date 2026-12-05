@@ -14,6 +14,22 @@
       "items": { "$ref": "#/$defs/event" }
     }
   },
+  "examples": [
+    {
+      "events": [
+        {
+          "eventId": "evt-0001",
+          "type": "INVOICE_ISSUED",
+          "customerId": "C-100",
+          "invoiceNumber": "INV-1001",
+          "sequence": 1,
+          "openBalance": 1200.5,
+          "amount": 1200.5,
+          "dueDate": "2026-12-31"
+        }
+      ]
+    }
+  ],
   "$defs": {
     "identifier": {
       "type": "string",

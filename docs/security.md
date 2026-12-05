@@ -1,7 +1,7 @@
 # Security and sharing
 
-Status: data model, access, the REST intake, the event subscriber, the quote gate and the collections
-cases are built.
+Covers the week-1 MVP: data model, access, REST intake, event subscriber, quote gate, collections
+cases, health views and the replay tooling. Synthetic data only.
 
 ## Org-wide defaults
 
@@ -169,6 +169,17 @@ fixture file it is given to the org in `.secrets/`, so use it with synthetic dat
 `scripts/apex/reset-demo.apex` runs as the admin and deletes only records of the synthetic keys
 (`INV-D`, `INV-X`, `AR-D`). `scripts/check-demo.sh`, and so `verify-local.sh`, runs it first: do not
 use those prefixes for anything you want to keep.
+
+## Health views
+
+The **AR Events** tab (shown by `AR_Admin`), its list views and the **AR Integration Health** report
+add no access: they show only the events the viewer can already read. Events are private and owned by
+the integration user, so in practice an administrator with View All Data sees them all, and a holder
+of `AR_Admin` alone does not. The report folder is not shared with other users by this project.
+
+`scripts/apex/demo-quote.apex` runs as the admin. It adds a synthetic product, price and discounted
+quote for the customer `AR-D001`, activates the standard price book, and deletes only the quote it
+made before.
 
 ## Secrets
 

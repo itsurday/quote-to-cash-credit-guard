@@ -7,21 +7,6 @@ A Salesforce app that takes in events from an accounts-receivable (AR) platform 
 effects, no damage from out-of-order messages. It puts each customer's credit status in front of
 sales before a quote goes out, and opens collections cases with service-level milestones.
 
-## Status
-
-| Part | State |
-|---|---|
-| Design, repository scaffold, local verification run, coverage gate | Done |
-| GitHub Actions CI | Defined; manual only for now ([ADR 0009](docs/adr/0009-local-verification-until-public.md)) |
-| CPQ install spike | Done: **passed** |
-| Data model, credit policy, permission sets, integration user | Done ([security](docs/security.md)) |
-| REST intake: validation, idempotency, per-event answers, signal publish | Done ([contract](docs/api/ar-events.schema.json)) |
-| Event subscriber: ordered ledger, stale events, retries, credit status | Done ([ADR 0013](docs/adr/0013-subscriber-design.md)) |
-| Quote approval gate: credit fields on Quote, Finance approval, validation rules | Done ([ADR 0014](docs/adr/0014-quote-gate.md)) |
-| Collections cases: Flows, SLA milestones, queue, Omni-Channel, console | Done ([ADR 0015](docs/adr/0015-collections-cases.md)) |
-| Synthetic data, replay CLI, demo fixtures | Done ([ADR 0016](docs/adr/0016-synthetic-data-and-replay.md)) |
-| Demo script, one-pager | Not built yet |
-
 ## Problem
 
 A company sells advertising and software to business customers. Sales lives in the CRM; invoices,
@@ -35,7 +20,9 @@ An idempotent Apex REST endpoint stores AR events and publishes a platform event
 applies them in order per invoice and recalculates credit status. Approvals, SLAs, routing and case
 creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## How it maps to the job requirements
+## Skills map
+
+How the project maps to the job requirements.
 
 | Requirement | Where | State |
 |---|---|---|
@@ -48,8 +35,14 @@ creation are standard Salesforce configuration. See [docs/ARCHITECTURE.md](docs/
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install proven; configuration is week 2 |
-| AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Started |
-| LWC | Credit panel | Week 2 |
+| AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Built |
+| Explaining trade-offs to non-technical leaders | [One-pager](docs/one-pager.md), [demo script](docs/demo.md) | Built |
+| LWC | Credit panel | Week 2, not built |
+
+## Status
+
+The week-1 MVP is built. Not done: a green scratch-org run on GitHub, and the week-2
+items (credit panel component, CPQ configuration, outbound messages, knowledge articles).
 
 ## How to run
 
@@ -97,6 +90,14 @@ sf apex run --file scripts/apex/reset-demo.apex --target-org quote-to-cash-credi
 ```
 
 The data comes from `npm run generate-data` (fixed seed, same files every time; nothing is real).
+
+## Demo
+
+The three-minute walk-through, with commands and expected results: [docs/demo.md](docs/demo.md).
+For a non-technical reader: [docs/one-pager.md](docs/one-pager.md).
+
+What needs a person is in the report **AR Integration Health** (folder **AR Integration**) and in the
+list views **Needs Attention** and **Stale** of the **AR Events** tab.
 
 ## Send events
 
@@ -236,6 +237,22 @@ The real Salesforce CPQ package (262.4) installed in a scratch org from this Dev
 calculation has not been tested. No CPQ configuration exists yet, and there is no imitation pricing
 engine. Evidence and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
 
-## Decisions
+## Architecture and decisions
 
-[Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/)
+[Architecture](docs/ARCHITECTURE.md) · [Security and sharing](docs/security.md) · [Decision records](docs/adr/)
+
+| Start with | Decision |
+|---|---|
+| [ADR 0001](docs/adr/0001-configure-first.md) | Configure first, build only the integration core |
+| [ADR 0002](docs/adr/0002-two-layer-idempotency.md) | Idempotency at intake and again at the ledger |
+| [ADR 0012](docs/adr/0012-intake-insert-and-all-or-nothing.md) | Why intake inserts instead of upserting |
+| [ADR 0014](docs/adr/0014-quote-gate.md) | What the quote gate stops, and what it leaves open |
+
+## Known limits
+
+- The AR platform is a replay script. The contract (a sequence per invoice and absolute balances) is
+  an assumption to confirm with a real vendor.
+- Nothing detects a sender that stops sending.
+- Only Hold blocks a quote; Watch and discount only send it to Finance
+  ([open items](docs/security.md#quote-gate)).
+- Omni-Channel routes by queue, not by skill.

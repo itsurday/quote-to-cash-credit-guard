@@ -1,9 +1,7 @@
 # Architecture
 
-This document describes the design from the approved spec. Built so far: the data model, the credit
-policy, the security model, the integration user, the REST intake, the event subscriber with the
-ledger and credit status, the quote gate, the collections cases, the synthetic data and the replay
-CLI.
+This document describes the design from the approved spec. The week-1 MVP is built; the week-2 items
+(credit panel component, CPQ configuration, outbound messages, knowledge articles) are not.
 
 ## Problem
 
@@ -49,6 +47,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 | `CreditPolicyService` | Apex | Derive credit status from `Credit_Policy__mdt` |
 | `ArEventValidator` | Apex | The event rules of `docs/api/ar-events.schema.json` |
 | `selectors/` | Apex | All SOQL, in user mode |
+| AR Events tab, list views, AR Integration Health report | Configuration | Shows stale, rejected and failed events with their reasons |
 | Quote formulas, approval process, validation rules | Configuration | Quote gate: Finance decides for Watch, Hold or a large discount; a Hold quote cannot be accepted or synced without it (ADR 0014) |
 | Flows, entitlement process, queue, assignment rule, Omni-Channel, console app | Configuration | Collections case lifecycle, SLA and routing (ADR 0015) |
 

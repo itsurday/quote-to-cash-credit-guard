@@ -155,3 +155,15 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   earlier edit with the same cause had changed nothing at all, which a failing check count showed.
 - **Checked:** tests written first against a stand-in org, then two live replays from a reset org, both
   matching 150 invoices and 40 accounts, and the demo payment closing its case and milestones.
+
+## 2026-12-05: Documents and definition of done (Claude Code)
+
+- **Asked:** the README, one-pager, demo script and a check of every item of the definition of done.
+- **Found by the check:** the architecture, written by the AI at the start, promised an "AR Integration
+  Health" list view and report. No ticket had built them. They are now configured, with tests.
+- **Rejected:** writing the demo script from the spec's text alone. The spec asks for a discounted
+  quote, but the seeded quotes have no lines, so a repeatable script now creates one.
+- **Not claimed:** the spec's demo shows a green GitHub run and a red one for a dropped test. Neither
+  exists, so the script shows the local verification and says what GitHub did run.
+- **Checked:** tests for the required sections, links and demo files, written first; the report's
+  counts read from the org and compared with the expected file.
