@@ -1,6 +1,6 @@
 # Salesforce Code Analyzer settings. CI fails on severity 1 (Critical) or 2 (High).
 engines:
   eslint:
-    # The repository has no Lightning Web Components yet, and the LWC rules would run against the
-    # Node scripts. Remove this when the first component arrives.
+    # The LWC base rules would run against the Node scripts. The component is linted by `npm run lint`
+    # (ADR 0022), so they stay off here.
     disable_lwc_base_config: true

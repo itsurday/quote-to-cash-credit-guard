@@ -1,3 +1,4 @@
+import { jest, describe, it, expect, afterEach } from "@jest/globals";
 import { createElement } from "lwc";
 import CreditPanel from "c/creditPanel";
 import load from "@salesforce/apex/CreditPanelController.load";
