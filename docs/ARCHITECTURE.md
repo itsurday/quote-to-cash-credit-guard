@@ -1,8 +1,8 @@
 # Architecture
 
 This document describes the design from the approved spec. The week-1 MVP is built. Of the week-2
-items, the CPQ catalogue is built in a separate org (ADR 0018, 0019); the others are not.
-The others: credit panel component, golden quotes, outbound messages, knowledge articles.
+items, the CPQ catalogue is built in a separate org (ADR 0018, 0019). The credit panel component,
+golden quotes, outbound messages and knowledge articles are not.
 
 ## Problem
 
