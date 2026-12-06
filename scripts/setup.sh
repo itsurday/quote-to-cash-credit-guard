@@ -197,6 +197,14 @@ join_collections_team() {
   sf apex run --file scripts/apex/collections-agent.apex --target-org "$ORG_ALIAS" >/dev/null
 }
 
+# A Knowledge User licence lets the user read articles. The three how-to articles for collections
+# agents are created and published once: a second run finds them by URL name and leaves them.
+load_knowledge_articles() {
+  step "Publishing the collections how-to articles"
+  sf apex run --file scripts/apex/knowledge-user.apex --target-org "$ORG_ALIAS" >/dev/null
+  sf apex run --file scripts/apex/knowledge-articles.apex --target-org "$ORG_ALIAS" >/dev/null
+}
+
 make_work_dir() {
   WORK_DIR="$(mktemp -d)"
 }
@@ -313,6 +321,7 @@ deploy_source
 assign_permission_sets
 create_integration_user
 join_collections_team
+load_knowledge_articles
 make_work_dir
 configure_approval_process
 configure_event_subscriber

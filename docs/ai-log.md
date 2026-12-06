@@ -244,3 +244,12 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   the tests caught it. The close date test assumed the date stays; Salesforce sets it to today.
 - **Checked:** 15 Apex tests in the scratch org, and a live GET through `sf api request rest` to prove the
   new mapping wins over `/ar/v1/*`.
+
+## 2026-12-06: Knowledge articles (Claude Code)
+
+- **Accepted:** the record type, three-article script, case page and permission set change (ADR 0024).
+- **Changed:** an HTML field `Body__c` did not get created (deploy said "unchanged"), so a long text
+  field `Steps__c` was used. Guessed names for a console Knowledge utility were all refused.
+- **Checked:** SOQL on `Knowledge__kav` returned 3 online articles after `setup.sh` ran twice; a
+  headless screenshot of the case page shows the Knowledge component with no suggestions.
+

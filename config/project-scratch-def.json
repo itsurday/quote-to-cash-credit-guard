@@ -1,11 +1,12 @@
 {
   "orgName": "Quote-to-Cash Credit Guard",
   "edition": "Developer",
-  "features": ["Entitlements"],
+  "features": ["Entitlements", "Knowledge"],
   "settings": {
     "lightningExperienceSettings": { "enableS1DesktopEnabled": true },
     "quoteSettings": { "enableQuote": true },
     "omniChannelSettings": { "enableOmniChannel": true },
-    "entitlementSettings": { "enableEntitlements": true }
+    "entitlementSettings": { "enableEntitlements": true },
+    "knowledgeSettings": { "enableKnowledge": true, "enableLightningKnowledge": true }
   }
 }

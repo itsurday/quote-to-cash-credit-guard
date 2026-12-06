@@ -158,6 +158,12 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
 - ![Credit panel on a Hold account](docs/img/credit-panel.png)
 - Jest tests: `npm run test:unit`. Apex tests: `bash scripts/run-apex-tests.sh`.
 
+## Knowledge articles for collections agents
+
+- `setup.sh` turns on Lightning Knowledge (scratch org feature `Knowledge`) and publishes three synthetic how-to articles: "Offer a payment plan", "Handle an invoice dispute", "Release a credit hold" (record type `Collections_How_To`). Check: `sf data query -q "SELECT COUNT() FROM Knowledge__kav WHERE PublishStatus = 'Online'"` returns 3.
+- The Case page has the Knowledge component and `Collections_Agent` can read the articles ([ADR 0024](docs/adr/0024-knowledge-articles.md)).
+- **Known limit:** the component is a search box. It does not suggest the articles from the case subject yet. See the ADR for the options. ![Case page with the Knowledge component](docs/img/knowledge.png)
+
 ## Try a collections case
 
 1. Open the app **Collections Console**, open the Omni-Channel widget at the bottom left and choose
