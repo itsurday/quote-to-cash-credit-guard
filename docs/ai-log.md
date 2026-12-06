@@ -199,3 +199,15 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   platform refuses it for queue routing; an owner change withdraws it (ADR 0017).
 - **Checked:** two Apex tests that failed first (one case, and a batch of 200), then the inbox again
   in a headless browser: only open cases were pushed.
+
+## 2026-12-05: CPQ catalogue (Claude Code, one section by a local Qwen model)
+
+- **Found beyond the tests:** all record counts and a second load were green, but one real quote
+  calculation showed that the active price rule broke every headless calculation, and then that it did
+  not zero the price. The counts the ticket asked for would have passed both faults.
+- **Wrong first version:** the AI wrote the price rule with one action, set the special price to 0.
+  CPQ computed the price again. A second action, special price type `Custom`, makes it hold.
+- **Rejected:** loading the rule as inactive, and giving the platform integration user the package's
+  full CPQ permission sets (refused by its licence). It got read access to the rule objects only
+  (ADR 0019).
+- **Checked:** calculations through the CPQ Quote API on the org while changing one field at a time.

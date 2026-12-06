@@ -12,6 +12,7 @@ Read `docs/ARCHITECTURE.md` and `docs/adr/` first. A new significant decision ge
 | Format | `npm run format` |
 | Scratch org: create or reuse, deploy | `bash scripts/setup.sh` |
 | CPQ scratch org: create or reuse, install the CPQ package, deploy | `bash scripts/setup-cpq.sh` |
+| Load the CPQ catalogue (`data/cpq/`) into the CPQ org | `ORG_ALIAS=qtc-cpq bash scripts/cpq/load-catalog.sh` |
 | Apex tests and coverage gate | `bash scripts/run-apex-tests.sh` |
 | Live check of the integration user | `node scripts/check-integration-access.mjs` |
 | Regenerate the synthetic data | `npm run generate-data` |

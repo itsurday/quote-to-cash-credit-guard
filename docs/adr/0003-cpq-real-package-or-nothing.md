@@ -118,6 +118,7 @@ real check is the table above.
 
 - The quote line editor and other browser screens. They may still ask for the authorisation.
 - Price rules, discount schedules and bundles. Only list price and a line discount were calculated.
+  (Later the same day: a price rule needs more access, see [ADR 0019](0019-cpq-calculating-user-access.md).)
 - Large quotes, where the package splits the calculation.
 
 Options (b), a headless browser step to authorise the service, and (c) were not needed.

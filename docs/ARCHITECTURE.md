@@ -1,7 +1,8 @@
 # Architecture
 
-This document describes the design from the approved spec. The week-1 MVP is built; the week-2 items
-(credit panel component, CPQ configuration, outbound messages, knowledge articles) are not.
+This document describes the design from the approved spec. The week-1 MVP is built. Of the week-2
+items, the CPQ catalogue is built in a separate org (ADR 0018, 0019); the others are not.
+The others: credit panel component, golden quotes, outbound messages, knowledge articles.
 
 ## Problem
 
@@ -38,6 +39,7 @@ message moves a paid invoice back to past due, or an unknown customer is silentl
 | Component | Kind | Responsibility |
 |---|---|---|
 | `tools/replay` | Node CLI | Plays the AR system: sends fixtures, prints a summary, compares balances; SOSL customer lookup |
+| `data/cpq/`, `scripts/cpq/load-catalog.sh`, `cpq-app/` | Data, script, metadata | CPQ org only: bundle, discount schedule and price rule, upserted by external ID (ADR 0018) |
 | `scripts/generate-data.mjs` | Node script | Seeded synthetic customers, event stream and expected result (ADR 0016) |
 | `ArEventResource` | Apex REST | Contract only: parse, call the service, serialise per-event results |
 | `ArEventIntakeService` | Apex | Validate, deduplicate by unique key, publish signals for new events |
@@ -193,3 +195,5 @@ the integration user on committed records. See [ADR 0015](adr/0015-collections-c
 | [0015](adr/0015-collections-cases.md) | Collections cases are Flows, an entitlement process and queue routing |
 | [0016](adr/0016-synthetic-data-and-replay.md) | Synthetic data, and a replay that checks itself |
 | [0017](adr/0017-settled-cases-leave-the-routing-queue.md) | A paid case leaves the routing queue |
+| [0018](adr/0018-cpq-catalogue-upsert-by-external-id.md) | The CPQ catalogue is JSON in Git, upserted by external ID |
+| [0019](adr/0019-cpq-calculating-user-access.md) | The user that calculates CPQ quotes may read the price rules |
