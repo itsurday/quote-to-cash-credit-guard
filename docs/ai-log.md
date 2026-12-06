@@ -253,3 +253,9 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Checked:** SOQL on `Knowledge__kav` returned 3 online articles after `setup.sh` ran twice; a
   headless screenshot of the case page shows the Knowledge component with no suggestions.
 
+
+## 2026-12-06: How-to article list (Claude Code)
+
+- **Accepted:** selector, controller, LWC and Case page change (ADR 0024), written test first.
+- **Changed:** `list` is reserved in Apex, so the method is `articles`; `WITH USER_MODE` goes before `ORDER BY`; a wired Apex mock does not work in Jest, so the component calls Apex directly.
+- **Checked:** 4 Apex tests, 3 Jest tests, and a screenshot of the case page showing all 3 titles.

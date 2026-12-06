@@ -286,6 +286,7 @@ Three synthetic how-to articles on `Knowledge__kav`, record type `Collections_Ho
 | Item | Access |
 |---|---|
 | `Knowledge__kav` object, record type `Collections_How_To`, field `Steps__c` | `Collections_Agent`: read only. No other permission set grants it |
+| Apex class `CollectionsHowToController` (how-to list) | `Collections_Agent` only; the class is `with sharing` and its query is `WITH USER_MODE` |
 | Knowledge User checkbox on the user | Needed to see articles. `setup.sh` sets it for the setup user; an admin sets it for other agents |
 | Creating or publishing articles | Done by `scripts/apex/knowledge-articles.apex` as the setup user. No project permission set grants create |
 

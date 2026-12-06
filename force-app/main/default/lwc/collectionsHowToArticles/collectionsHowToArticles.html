@@ -1,0 +1,22 @@
+<template>
+  <lightning-card title="How-to articles" icon-name="standard:knowledge">
+    <div class="slds-var-p-horizontal_medium">
+      <template lwc:if={errorMessage}>
+        <div role="alert" class="slds-text-color_error">{errorMessage}</div>
+      </template>
+      <template lwc:if={hasArticles}>
+        <ul class="slds-has-dividers_bottom-space">
+          <template for:each={rows} for:item="article">
+            <li key={article.id} class="slds-item">
+              <a data-id="article-link" href={article.href}>{article.title}</a>
+              <p class="slds-text-color_weak">{article.summary}</p>
+            </li>
+          </template>
+        </ul>
+      </template>
+      <template lwc:if={isEmpty}>
+        <p data-id="empty">No how-to articles are published yet.</p>
+      </template>
+    </div>
+  </lightning-card>
+</template>

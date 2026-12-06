@@ -29,9 +29,17 @@ release) from the case. Salesforce Knowledge must be on in the org, and it canno
 
 ## Consequences
 
-- The component is a search box. In a Lightning console it did **not** suggest the three articles
-  from the case subject, and the component has no property for a search term. Searching for "invoice" finds
-  two of them. So the "articles suggested on the case" goal is **not** met. Options: the console
-  Knowledge utility (component name not found), or a small LWC listing the record type's articles through a
-  selector.
+- The standard component is a search box. In a Lightning console it did **not** suggest the three articles
+  from the case subject, and it has no property for a search term.
 - Each agent user needs the Knowledge User checkbox set by an admin.
+
+## Build versus configure: the how-to list
+
+- **Why not configure.** The standard component only searches. A console Knowledge utility would suggest
+  articles, but four guessed component names were refused, so that path is not proved.
+- **Smallest fix.** LWC `collectionsHowToArticles` on the Case page lists up to five Online, latest-version
+  `Collections_How_To` articles with a link to each, and an empty state. Apex: `CollectionsHowToController.articles()`
+  (`with sharing`) calls `KnowledgeSelector.selectOnlineHowTo` (`WITH USER_MODE`). The standard search stays beside it.
+- **Access.** `Collections_Agent` gets the controller class. Tests: `CollectionsHowToControllerTest` (published
+  listed, draft not, empty, cap of five, run as a Collections_Agent user) and the Jest test of the component.
+- **Not done.** Matching articles to the case subject, Einstein recommendations, article authoring.

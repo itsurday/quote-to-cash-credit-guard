@@ -13,6 +13,8 @@
     "InvoiceSelector",
     "CreditPanelController",
     "QuoteSelector",
+    "CollectionsHowToController",
+    "KnowledgeSelector",
     "OutboxService",
     "OutboxResource",
     "OutboxSelector",

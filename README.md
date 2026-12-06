@@ -162,7 +162,7 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
 
 - `setup.sh` turns on Lightning Knowledge (scratch org feature `Knowledge`) and publishes three synthetic how-to articles: "Offer a payment plan", "Handle an invoice dispute", "Release a credit hold" (record type `Collections_How_To`). Check: `sf data query -q "SELECT COUNT() FROM Knowledge__kav WHERE PublishStatus = 'Online'"` returns 3.
 - The Case page has the Knowledge component and `Collections_Agent` can read the articles ([ADR 0024](docs/adr/0024-knowledge-articles.md)).
-- **Known limit:** the component is a search box. It does not suggest the articles from the case subject yet. See the ADR for the options. ![Case page with the Knowledge component](docs/img/knowledge.png)
+- The Case page also has the `collectionsHowToArticles` component, which lists the three articles with links (the standard component only searches). ![Case page with the how-to list](docs/img/knowledge.png)
 
 ## Try a collections case
 

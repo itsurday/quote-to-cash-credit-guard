@@ -4,6 +4,10 @@
         <application>Collections_Console</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <classAccesses>
+        <apexClass>CollectionsHowToController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Reads credit data and invoices, works collections cases and takes them through Omni-Channel.</description>
     <fieldPermissions>
         <editable>false</editable>
