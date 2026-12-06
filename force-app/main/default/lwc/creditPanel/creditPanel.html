@@ -1,0 +1,64 @@
+<template>
+  <lightning-card title="Credit" icon-name="standard:account">
+    <div class="slds-var-p-horizontal_medium slds-is-relative">
+      <template lwc:if={isLoading}>
+        <lightning-spinner alternative-text="Loading credit data" size="small"></lightning-spinner>
+      </template>
+      <template lwc:if={errorMessage}>
+        <div role="alert" class="slds-text-color_error">{errorMessage}</div>
+      </template>
+      <template lwc:if={hasData}>
+        <div class="slds-grid slds-grid_vertical-align-center slds-var-m-bottom_small">
+          <lightning-badge label={panel.creditStatus} class={statusClass}></lightning-badge>
+          <span class="slds-var-m-left_small">
+            Past due:
+            <lightning-formatted-number
+              value={panel.pastDueAmount}
+              format-style="currency"
+              currency-code="USD"
+            ></lightning-formatted-number>
+          </span>
+        </div>
+
+        <h3 class="slds-text-heading_small slds-var-m-bottom_x-small">Open invoices</h3>
+        <template lwc:if={hasInvoices}>
+          <lightning-datatable
+            key-field="id"
+            data={invoiceRows}
+            columns={invoiceColumns}
+            hide-checkbox-column
+          ></lightning-datatable>
+        </template>
+        <template lwc:else>
+          <p data-id="no-invoices">No open invoices.</p>
+        </template>
+
+        <h3 class="slds-text-heading_small slds-var-m-vertical_x-small">Latest AR events</h3>
+        <template lwc:if={eventsHidden}>
+          <p data-id="events-hidden">AR events are visible to administrators only.</p>
+        </template>
+        <template lwc:elseif={hasEvents}>
+          <ul class="slds-has-dividers_bottom-space">
+            <template for:each={eventRows} for:item="event">
+              <li key={event.key} class="slds-item" data-id="event">
+                {event.summary}
+                <lightning-formatted-date-time
+                  value={event.createdDate}
+                  year="numeric"
+                  month="short"
+                  day="2-digit"
+                  hour="2-digit"
+                  minute="2-digit"
+                  class="slds-var-m-left_small slds-text-color_weak"
+                ></lightning-formatted-date-time>
+              </li>
+            </template>
+          </ul>
+        </template>
+        <template lwc:else>
+          <p data-id="no-events">No AR events yet.</p>
+        </template>
+      </template>
+    </div>
+  </lightning-card>
+</template>

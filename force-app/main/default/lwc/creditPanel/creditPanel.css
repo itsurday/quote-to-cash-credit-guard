@@ -1,0 +1,14 @@
+.status-good {
+  --slds-c-badge-color-background: #2e844a;
+  --slds-c-badge-text-color: #ffffff;
+}
+
+.status-watch {
+  --slds-c-badge-color-background: #fe9339;
+  --slds-c-badge-text-color: #181818;
+}
+
+.status-hold {
+  --slds-c-badge-color-background: #ba0517;
+  --slds-c-badge-text-color: #ffffff;
+}

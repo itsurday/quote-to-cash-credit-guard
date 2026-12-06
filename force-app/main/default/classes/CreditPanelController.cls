@@ -79,10 +79,12 @@ public with sharing class CreditPanelController {
         // AR events are raw integration data (docs/security.md): most roles may not read them.
         panel.eventsVisible = Schema.sObjectType.AR_Event__c.isAccessible();
         if (panel.eventsVisible && account.AR_Customer_Id__c != null) {
-            for (AR_Event__c event : ArEventSelector.latestByCustomer(
-                account.AR_Customer_Id__c,
-                MAX_ROWS
-            )) {
+            for (
+                AR_Event__c event : ArEventSelector.latestByCustomer(
+                    account.AR_Customer_Id__c,
+                    MAX_ROWS
+                )
+            ) {
                 EventRow row = new EventRow();
                 row.eventType = event.Type__c;
                 row.status = event.Status__c;

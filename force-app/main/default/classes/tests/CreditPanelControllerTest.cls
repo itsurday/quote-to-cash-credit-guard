@@ -164,7 +164,11 @@ private class CreditPanelControllerTest {
             insert person;
             insert new PermissionSetAssignment(
                 AssigneeId = person.Id,
-                PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = 'Sales_Rep_Credit_Read']
+                PermissionSetId = [
+                    SELECT Id
+                    FROM PermissionSet
+                    WHERE Name = 'Sales_Rep_Credit_Read'
+                ]
                 .Id
             );
         }
