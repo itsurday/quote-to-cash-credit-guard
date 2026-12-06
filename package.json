@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "generate-data": "node scripts/generate-data.mjs",
     "replay": "node tools/replay/cli.mjs",
+    "ar-sim": "node tools/replay/ar-sim.mjs",
     "cpq:golden": "node tools/cpq-golden/cli.mjs",
     "test:unit": "sfdx-lwc-jest"
   },

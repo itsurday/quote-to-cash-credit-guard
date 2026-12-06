@@ -1,6 +1,7 @@
 // The few REST calls the replay needs, made as the integration user.
 const API = "/services/data/v68.0";
 const INTAKE = "/services/apexrest/ar/v1/events";
+const OUTBOX = "/services/apexrest/ar/v1/outbox";
 const POST_ATTEMPTS = 3;
 const RETRY_PAUSE_MS = 2_000;
 // Nothing else may go into a query: these are the characters the event contract allows.
@@ -61,6 +62,17 @@ export function createClient({ token, fetch = globalThis.fetch, pause = pauseFor
         }
         await pause(RETRY_PAUSE_MS);
       }
+    },
+
+    /** The outbox messages that are due. */
+    async pullOutbox(limit = 50) {
+      return (await get(`${OUTBOX}?limit=${limit}`, "Reading the outbox")).messages;
+    },
+
+    /** Reports one result per message: [{messageKey, result: "SENT" | "FAILED", error}]. */
+    async acknowledge(items) {
+      const response = await send(`${OUTBOX}/ack`, { method: "POST", body: JSON.stringify(items) });
+      return (await read(response, "Acknowledging messages")).results;
     },
 
     async query(soql) {
