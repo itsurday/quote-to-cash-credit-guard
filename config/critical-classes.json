@@ -10,6 +10,8 @@
     "ArSignalTriggerHandler",
     "ArSignalTrigger",
     "ArEventSelector",
-    "InvoiceSelector"
+    "InvoiceSelector",
+    "CreditPanelController",
+    "QuoteSelector"
   ]
 }

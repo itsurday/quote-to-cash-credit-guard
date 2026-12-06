@@ -35,4 +35,16 @@ public inherited sharing class InvoiceSelector {
         }
         return totals;
     }
+
+    /** Up to `maxRows` unpaid invoices of one account, the earliest due date first. */
+    public static List<Invoice__c> openByAccount(Id accountId, Integer maxRows) {
+        return [
+            SELECT Invoice_Number__c, Due_Date__c, Open_Balance__c, Status__c
+            FROM Invoice__c
+            WHERE Account__c = :accountId AND Status__c != 'Paid'
+            WITH USER_MODE
+            ORDER BY Due_Date__c ASC, Invoice_Number__c ASC
+            LIMIT :maxRows
+        ];
+    }
 }

@@ -26,4 +26,14 @@ public inherited sharing class AccountSelector {
             FOR UPDATE
         ];
     }
+
+    /** The credit fields and name of one account, or an empty list when the user cannot see it. */
+    public static List<Account> selectCreditById(Id accountId) {
+        return [
+            SELECT Name, AR_Customer_Id__c, Credit_Status__c, Past_Due_Amount__c
+            FROM Account
+            WHERE Id = :accountId
+            WITH USER_MODE
+        ];
+    }
 }

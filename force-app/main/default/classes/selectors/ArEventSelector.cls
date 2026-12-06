@@ -16,4 +16,16 @@ public inherited sharing class ArEventSelector {
             FOR UPDATE
         ];
     }
+
+    /** The newest `maxRows` events of one AR customer. */
+    public static List<AR_Event__c> latestByCustomer(String customerId, Integer maxRows) {
+        return [
+            SELECT Type__c, Status__c, Reason__c, CreatedDate
+            FROM AR_Event__c
+            WHERE Customer_Id__c = :customerId
+            WITH USER_MODE
+            ORDER BY CreatedDate DESC, Event_Key__c DESC
+            LIMIT :maxRows
+        ];
+    }
 }

@@ -41,7 +41,7 @@ All Data.
 | `Credit_Status__c`, `Past_Due_Amount__c`, `Credit_Hold__c` | R | R | R | R E | R E |
 | `AR_Customer_Id__c` | R | R | R | R | R E |
 | Account name and owner | From the rep's profile | R | R | R (a validation rule blocks changes) | From profile |
-| `Invoice__c` | - | R | R | R C E | R C E D |
+| `Invoice__c` | R (four fields, for the credit panel) | R | R | R C E | R C E D |
 | `AR_Event__c` | - | - | - | R C E (own records) | R C E D |
 | `AR_Signal__e` | - | - | - | R C | From profile |
 | Case | From the rep's profile | R E (collections cases) | - | - (the Flow creates them, see below) | From profile |
