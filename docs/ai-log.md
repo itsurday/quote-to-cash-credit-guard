@@ -211,3 +211,15 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   full CPQ permission sets (refused by its licence). It got read access to the rule objects only
   (ADR 0019).
 - **Checked:** calculations through the CPQ Quote API on the org while changing one field at a time.
+
+## 2026-12-06: CPQ quote credit gate (Claude Code)
+
+- **Accepted:** the AI copied the standard Quote gate onto `SBQQ__Quote__c` and changed the names it
+  reads (`SBQQ__Account__r`, `SBQQ__NetAmount__c`, `SBQQ__CustomerDiscount__c`). The org's field list
+  gave those names; they were not taken from memory.
+- **Changed:** the ticket asked for a new `cpq/` folder. `cpq-app/` already existed for that purpose,
+  so a second folder was not made (ADR 0021). It also asked for a `QuoteSource` seam only if Apex reads
+  quotes; none does, so none was built.
+- **Checked:** 12 Apex tests in the CPQ org as a `System.runAs` rep, passing on the first run, so the
+  assertions were read again: the over-limit test passes only because the at-limit test stays false.
+  The average-discount path is not covered; the ADR says so.

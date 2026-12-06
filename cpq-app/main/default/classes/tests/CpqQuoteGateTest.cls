@@ -190,7 +190,12 @@ private class CpqQuoteGateTest {
     static void repCannotEditTheAccountCreditFields() {
         User rep = salesRep();
         Id quoteId = quoteFor(rep, 'Hold', 12500, 0);
-        Id accountId = [SELECT SBQQ__Account__c FROM SBQQ__Quote__c WHERE Id = :quoteId WITH SYSTEM_MODE]
+        Id accountId = [
+            SELECT SBQQ__Account__c
+            FROM SBQQ__Quote__c
+            WHERE Id = :quoteId
+            WITH SYSTEM_MODE
+        ]
         .SBQQ__Account__c;
 
         System.runAs(rep) {
@@ -211,7 +216,9 @@ private class CpqQuoteGateTest {
         Id quoteId = quoteFor(rep, 'Hold', 12500, policyLimit() + 5);
 
         System.runAs(rep) {
-            assertRefused(new SBQQ__Quote__c(Id = quoteId, Finance_Approval_Status__c = 'Approved'));
+            assertRefused(
+                new SBQQ__Quote__c(Id = quoteId, Finance_Approval_Status__c = 'Approved')
+            );
             assertRefused(new SBQQ__Quote__c(Id = quoteId, Finance_Reviewed_Net_Amount__c = 1));
             assertRefused(
                 new SBQQ__Quote__c(Id = quoteId, Finance_Reviewed_Credit_Status__c = 'Hold')
@@ -273,7 +280,7 @@ private class CpqQuoteGateTest {
                 WHERE
                     (Name IN ('SteelBrickCPQPSLAccess', 'SteelBrickCPQUser')
                     AND NamespacePrefix = 'SBQQ')
-                    OR (Name IN ('CPQ_Quote_Credit_Read', 'Sales_Rep_Credit_Read'))
+                    OR Name IN ('CPQ_Quote_Credit_Read', 'Sales_Rep_Credit_Read')
             ]) {
                 assignments.add(
                     new PermissionSetAssignment(AssigneeId = rep.Id, PermissionSetId = granted.Id)
@@ -342,9 +349,15 @@ private class CpqQuoteGateTest {
             update as user change;
             Assert.fail('The platform allowed the write: ' + change);
         } catch (DmlException expected) {
-            Assert.isTrue(expected.getMessage().containsIgnoreCase('inaccessible'), expected.getMessage());
+            Assert.isTrue(
+                expected.getMessage().containsIgnoreCase('inaccessible'),
+                expected.getMessage()
+            );
         } catch (SecurityException expected) {
-            Assert.isTrue(expected.getMessage().containsIgnoreCase('inaccessible'), expected.getMessage());
+            Assert.isTrue(
+                expected.getMessage().containsIgnoreCase('inaccessible'),
+                expected.getMessage()
+            );
         }
     }
 }

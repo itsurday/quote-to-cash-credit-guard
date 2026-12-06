@@ -410,12 +410,17 @@ describe("scripts/setup-cpq.sh", () => {
     assert.ok(calls.indexOf("QuoteCalculator") > calls.indexOf("/sharingRules --wait"));
   });
 
-  test("loads the catalogue as its last step", () => {
+  test("loads the catalogue, then configures the CPQ quote gate as the last step", () => {
     const { status, stderr, calls } = runCpq();
     assert.equal(status, 0, stderr);
     const lines = calls.trim().split("\n");
-    assert.match(lines.at(-1), /composite\/sobjects\/SBQQ__PriceAction__c\/QTC_Key__c .*qtc-cpq/);
+    assert.match(
+      lines.at(-1),
+      /project deploy start --target-org qtc-cpq --metadata-dir \S+\/approval /
+    );
     assert.ok(calls.indexOf("composite/sobjects") > calls.indexOf("QuoteCalculator"));
+    assert.ok(calls.lastIndexOf("composite/sobjects") < calls.lastIndexOf("--source-dir cpq-app"));
+    assert.match(calls, /org assign permset --name CPQ_Quote_Credit_Read --target-org qtc-cpq/);
   });
 
   test("reuses an org that already has the package", () => {

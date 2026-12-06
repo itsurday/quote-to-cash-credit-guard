@@ -140,6 +140,25 @@ Left open, and accepted:
 - A person who holds `Finance_Approver` can approve their own quote, and an administrator can approve
   any. In a new scratch org one person is rep, Finance and admin.
 
+## CPQ quote gate
+
+Configuration only ([ADR 0021](adr/0021-cpq-quote-credit-gate.md)), in the CPQ org. It repeats the
+[quote gate](#quote-gate) on `SBQQ__Quote__c`: `Finance_Hold_Gate` refuses status Accepted for a Hold
+account without a current approval, and the approval process `SBQQ__Quote__c.Finance_Credit_Approval`
+asks the holders of `Finance_Approver`.
+
+| Permission set | Grants |
+|---|---|
+| `CPQ_Quote_Credit_Read` (`cpq-app/`) | Read, never edit, on the seven gate fields of `SBQQ__Quote__c`: `Account_Credit_Status__c`, `Account_Past_Due_Amount__c`, `Needs_Finance_Approval__c`, `Finance_Approval_Status__c`, `Finance_Approval_Current__c`, `Finance_Reviewed_Net_Amount__c`, `Finance_Reviewed_Credit_Status__c` |
+
+A rep cannot change the account's credit status or past-due amount, and cannot write the approval
+fields: no permission set grants edit on them. `CpqQuoteGateTest` proves this as a `System.runAs` sales
+rep, with the other rows of the quote gate table that apply (hold accepted without approval, as new,
+after a rejection, after a hold that came later).
+
+Left open, and accepted: a Hold quote can still be made primary (synced to the opportunity), only
+status Accepted is gated; a discount on lines, without the average being calculated, is not tested.
+
 ## Collections cases
 
 Configuration only ([ADR 0015](adr/0015-collections-cases.md)). Cases are private. An agent reaches a

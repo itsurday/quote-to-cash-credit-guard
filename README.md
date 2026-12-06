@@ -256,6 +256,8 @@ CPQ calculates as Salesforce's platform integration user, which a new org does n
 
 The setup also has CPQ calculate a synthetic quote through its Quote API, with no browser step ([ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md)). The quote line editor was not tried.
 
+The CPQ org also has the Finance credit gate on a CPQ quote ([ADR 0021](docs/adr/0021-cpq-quote-credit-gate.md)). It is configuration in `cpq-app/`, as on a standard Quote: formula fields for the account's credit status and past-due amount, an approval process `SBQQ__Quote__c.Finance_Credit_Approval` with the same entry criteria and approvers, and a validation rule that blocks status Accepted for a Hold account without a current approval. `bash scripts/setup-cpq.sh` deploys it (step `scripts/cpq/configure-quote-gate.sh`), and `sf apex run test --target-org qtc-cpq --class-names CpqQuoteGateTest` proves it. The main org source has no CPQ object, so `bash scripts/setup.sh` still works without the package.
+
 ### Golden-quote price check
 
 ```bash

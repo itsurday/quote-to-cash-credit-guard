@@ -130,6 +130,10 @@ The AR side must send, per event, a unique `eventId`, a per-invoice `sequence`, 
 No Apex runs here; `QuoteGateTest` exercises it as a sales rep. See
 [ADR 0014](adr/0014-quote-gate.md).
 
+In the CPQ org the same gate is repeated on `SBQQ__Quote__c` (fields, approval process, validation
+rule), deployed from `cpq-app/` only; no Apex reads quotes, so there is no `QuoteSource` interface.
+`CpqQuoteGateTest` exercises it. See [ADR 0021](adr/0021-cpq-quote-credit-gate.md).
+
 ## Collections cases
 
 ```
