@@ -34,7 +34,7 @@ How the project maps to the job requirements.
 | Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
-| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md) | Install and headless price calculation proven; configuration not built |
+| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md), [ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md) | Real package: headless price calculation, one bundle, one discount schedule and one price rule as data; golden quotes not built |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Built |
 | Explaining trade-offs to non-technical leaders | [One-pager](docs/one-pager.md), [demo script](docs/demo.md) | Built |
 | LWC | Credit panel | Week 2, not built |
@@ -42,7 +42,7 @@ How the project maps to the job requirements.
 ## Status
 
 The week-1 MVP is built. Not done: a green scratch-org run on GitHub, and the week-2
-items (credit panel component, CPQ configuration, outbound messages, knowledge articles).
+items (credit panel component, outbound messages, knowledge articles).
 
 ## How to run
 
@@ -232,18 +232,27 @@ Those pages were checked through search results, not opened in full. No search r
 all settings without error on 2026-12-03, and `Quote`, `Entitlement`, `SlaProcess` and
 `ServiceChannel` could be queried.
 
-## CPQ status
+## CPQ (optional org)
 
-The real Salesforce CPQ package (262.4) runs in a separate scratch org, built by one command:
+The real Salesforce CPQ package (262.4) runs in a separate scratch org. This is the real Salesforce CPQ package, not an imitation, and the main org stays free of it. One command builds the org:
 
 ```bash
-bash scripts/setup-cpq.sh      # org qtc-cpq: CPQ package, the whole project, then a price check
+bash scripts/setup-cpq.sh                        # org qtc-cpq: package, project, price check, catalogue
+ORG_ALIAS=qtc-cpq bash scripts/cpq/load-catalog.sh   # the catalogue alone
 ```
 
-It ends by having CPQ calculate a synthetic quote through its Quote API, with no browser step (3 units
-at 100, net amount 300). The quote line editor was not tried. No CPQ price rules, bundles or golden
-quotes exist yet, and there is no imitation pricing engine. The main org stays free of CPQ. Evidence
-and steps: [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md).
+The catalogue is synthetic, generic data in `data/cpq/`:
+
+| What | Configuration |
+|---|---|
+| Products | Ad Campaign Package (bundle parent), Sponsored Listings, Display Ads, Campaign Analytics, Onboarding Service (one-off), priced in USD |
+| Bundle | Ad Campaign Package with Sponsored Listings (required), Display Ads (optional) and Campaign Analytics (optional) |
+| Discount schedule | Volume tiers on Sponsored Listings: 1-9 units 0%, 10-49 units 5%, 50 or more 10% |
+| Price rule | When Campaign Analytics is on a quote with Display Ads, its special price is 0 (bundled free) |
+
+Running the load again updates the same records and creates no duplicates: every record has a unique external ID ([ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md)).
+
+The setup also has CPQ calculate a synthetic quote through its Quote API, with no browser step ([ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md)). The quote line editor was not tried, and there are no golden quotes yet.
 
 ## Architecture and decisions
 
