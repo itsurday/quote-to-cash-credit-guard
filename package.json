@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate-data": "node scripts/generate-data.mjs",
-    "replay": "node tools/replay/cli.mjs"
+    "replay": "node tools/replay/cli.mjs",
+    "cpq:golden": "node tools/cpq-golden/cli.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

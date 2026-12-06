@@ -34,7 +34,7 @@ How the project maps to the job requirements.
 | Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
-| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md), [ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md) | Real package: headless price calculation, one bundle, one discount schedule and one price rule as data; golden quotes not built |
+| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md), [ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md), [ADR 0020](docs/adr/0020-cpq-golden-quote-check.md) | Real package: headless price calculation, one bundle, one discount schedule and one price rule as data; golden-quote price check ([ADR 0020](docs/adr/0020-cpq-golden-quote-check.md)) |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Built |
 | Explaining trade-offs to non-technical leaders | [One-pager](docs/one-pager.md), [demo script](docs/demo.md) | Built |
 | LWC | Credit panel | Week 2, not built |
@@ -254,7 +254,15 @@ Running the load again updates the same records and creates no duplicates: every
 
 CPQ calculates as Salesforce's platform integration user, which a new org does not let read price rules; the load gives that user read access first ([ADR 0019](docs/adr/0019-cpq-calculating-user-access.md)).
 
-The setup also has CPQ calculate a synthetic quote through its Quote API, with no browser step ([ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md)). The quote line editor was not tried, and there are no golden quotes yet.
+The setup also has CPQ calculate a synthetic quote through its Quote API, with no browser step ([ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md)). The quote line editor was not tried.
+
+### Golden-quote price check
+
+```bash
+npm run cpq:golden      # needs the qtc-cpq org with the catalogue loaded
+```
+
+Five fixed quotes in `fixtures/cpq/golden-quotes.json` have prices worked out by hand (the arithmetic is in the file). The command builds each quote in the CPQ org, has CPQ calculate it, compares every line and the quote total to the cent, prints a PASS/FAIL table, exits non-zero on a mismatch and deletes the quotes. A change to a tier, price rule or list price that changes prices fails it; [docs/cpq-golden.md](docs/cpq-golden.md) shows a deliberate break. It is not part of `verify-local.sh`, because the main org has no CPQ ([ADR 0020](docs/adr/0020-cpq-golden-quote-check.md)).
 
 ## Architecture and decisions
 

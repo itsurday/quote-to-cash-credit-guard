@@ -197,3 +197,4 @@ the integration user on committed records. See [ADR 0015](adr/0015-collections-c
 | [0017](adr/0017-settled-cases-leave-the-routing-queue.md) | A paid case leaves the routing queue |
 | [0018](adr/0018-cpq-catalogue-upsert-by-external-id.md) | The CPQ catalogue is JSON in Git, upserted by external ID |
 | [0019](adr/0019-cpq-calculating-user-access.md) | The user that calculates CPQ quotes may read the price rules |
+| [0020](adr/0020-cpq-golden-quote-check.md) | The golden-quote check runs through the Salesforce CLI |
