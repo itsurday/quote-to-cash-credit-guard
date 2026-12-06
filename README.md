@@ -34,15 +34,19 @@ How the project maps to the job requirements.
 | Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
 | Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
-| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md), [ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md), [ADR 0020](docs/adr/0020-cpq-golden-quote-check.md) | Real package: headless price calculation, one bundle, one discount schedule and one price rule as data; golden-quote price check ([ADR 0020](docs/adr/0020-cpq-golden-quote-check.md)) |
+| CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md), [ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md), [ADR 0020](docs/adr/0020-cpq-golden-quote-check.md) | Built on the real package (outcome (a) of ADR 0003): headless price calculation through the Quote API, one bundle, one discount schedule and one price rule as data, Finance credit gate on a CPQ quote ([ADR 0021](docs/adr/0021-cpq-quote-credit-gate.md)), golden-quote check 5/5 PASS ([ADR 0020](docs/adr/0020-cpq-golden-quote-check.md)). Limit: the quote line editor (browser UI) was not tried; prices are calculated through the API |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Built |
 | Explaining trade-offs to non-technical leaders | [One-pager](docs/one-pager.md), [demo script](docs/demo.md) | Built |
-| LWC | Credit panel | Week 2, not built |
+| LWC | [creditPanel](force-app/main/default/lwc/creditPanel) and [collectionsHowToArticles](force-app/main/default/lwc/collectionsHowToArticles): status badge, past due, open invoices and events in user mode; Jest tests and LWC lint ([ADR 0022](docs/adr/0022-credit-panel.md)) | Built |
+| Outbound integration (outbox) | Closed-won stores a message in the same transaction; the AR system pulls and acks over Apex REST with retries and a dead state; [simulator](tools/replay/ar-sim.mjs) `npm run ar-sim` ([ADR 0023](docs/adr/0023-transactional-outbox-pull.md)) | Built |
+| Knowledge | Collections how-to articles on the case page ([ADR 0024](docs/adr/0024-knowledge-articles.md)) | Built |
 
 ## Status
 
-The week-1 MVP is built. Not done: a green scratch-org run on GitHub, and the week-2
-items (credit panel component, outbound messages, knowledge articles).
+The week-1 MVP and the week-2 items (CPQ org, credit panel, outbox, Knowledge articles) are built
+and checked locally with `bash scripts/verify-local.sh`. CPQ status: outcome (a) of ADR 0003, the real
+package prices quotes headlessly. Not done: a green scratch-org run on GitHub (CI is manual while the
+repository is private, ADR 0009).
 
 ## How to run
 

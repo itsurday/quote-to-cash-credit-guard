@@ -19,17 +19,19 @@ Open these in advance:
 - The org, in the Collections Console app, with the Omni-Channel widget closed:
   `sf org open --target-org quote-to-cash-credit-guard`
 - The result of the local verification run (command 6), ready in a second terminal.
+- The CPQ org `qtc-cpq`, if you show command 8.
 
 ## Script
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00–0:20 | Show the one-pager: the problem and "Build or buy" | "Finance knows who is behind. Sales does not. I configured what the platform already does and built only the safe intake and the credit calculation." |
-| 0:20–1:00 | Replay the demo twice (commands 1) | "372 events with repeats, reordering and two unknown customers. First run: accepted, duplicates, stale and rejected, each with a reason. Second run: all duplicates, and the same balances. The command compares the org with an expected file." |
-| 1:00–1:30 | Run command 2. Open account AR-D001 (command 3), then its quote **Demo quote - 20% discount**. Set the status to `Accepted` and save. Then Submit for Approval | "The account is on Hold with 12,500 past due. Accepting is refused. Submitting routes to Finance. A sales rep cannot edit the credit fields; tests run as that rep." |
-| 1:30–2:15 | Open the account's collections case: milestones. In the Omni-Channel widget choose `Collections Available`, accept the pushed case. Run command 4 and refresh the AR-D001 case | "A Flow opened the case with a first-contact and a resolution target. Omni-Channel pushes queued work to the agent. The payment arrives: the case closes and the milestones complete. No Apex here." |
-| 2:15–2:40 | Show the AR Integration Health report (command 5), then the verification table and the coverage table of the local run (command 6) | "Nothing fails silently. The gate wants 90% coverage on each critical class. This is the full pipeline run on this machine; GitHub CI stays off until the repository is public. In a pull request on 2026-12-04, GitHub failed a deliberate SOQL injection." |
-| 2:40–3:00 | Show two entries of the AI log and the CPQ spike result | "I rejected the specified upsert because a duplicate overwrote the stored event. The real CPQ package installs; I have not configured it, and I did not imitate it." |
+| 0:00–0:15 | Show the one-pager: the problem and "Build or buy" | "Finance knows who is behind. Sales does not. I configured what the platform already does and built only the safe intake and the credit calculation." |
+| 0:15–0:40 | Replay the demo twice (command 1) | "372 events with repeats, reordering and two unknown customers. First run: accepted, duplicates, stale, rejected, each with a reason. Second run: all duplicates, same balances." |
+| 0:40–1:15 | Run command 2. Open account AR-D001 (command 3). Show the **creditPanel**: Hold badge, past due, open invoices. Open its quote **Demo quote - 20% discount**, set the status to `Accepted` and save | "The account is on Hold with 12,500 past due, and the rep sees it on the quote page. Accepting is refused. Submit for Approval routes to Finance. A sales rep cannot edit the credit fields; tests run as that rep." |
+| 1:15–1:45 | Run command 4 (payment). Refresh the AR-D001 case and the creditPanel | "A Flow opened the case with two milestones. The payment arrives: the case closes, the panel drops the invoice. No Apex in the case logic." |
+| 1:45–2:15 | Close an Opportunity of an AR customer, then run `npm run ar-sim -- --once` twice (command 7). Open the account: the new invoice | "Closed won stores one outbound message in the same transaction. The AR system pulls it, issues the invoice and acks it. The second poll finds nothing. A crash between the invoice and the ack is safe: the repeat is a duplicate." |
+| 2:15–2:35 | Run `npm run cpq:golden` against the CPQ org (command 8) | "A separate org runs the real CPQ package. Five fixed quotes are priced by hand and compared to the cent. Limit: I did not try the quote line editor, only the Quote API." |
+| 2:35–3:00 | Show the verification table (command 6), then one rejected entry of the AI log | "The gate wants 90% coverage on each critical class. This is the full run on this machine; GitHub CI stays off while the repository is private. I rejected ESLint 10 for the LWC because its parser crashed." |
 
 ## Commands
 
@@ -86,6 +88,14 @@ Open these in advance:
    creditPanel. If the run dies between the event and the ack, the next run gets `DUPLICATE` from
    the intake and only acks (covered by `tests/tools/ar-sim.test.mjs`). `--fail-rate 0.3` acks some
    messages `FAILED` to show the backoff; `--loop --interval 30` keeps polling.
+
+8. Optional, CPQ org (`bash scripts/setup-cpq.sh` first; a new org takes about 20 minutes):
+
+   ```bash
+   npm run cpq:golden
+   ```
+
+   Expected: five rows, all `PASS`. The check deletes the quotes it makes.
 
 ## What to expect
 

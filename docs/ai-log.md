@@ -259,3 +259,15 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Accepted:** selector, controller, LWC and Case page change (ADR 0024), written test first.
 - **Changed:** `list` is reserved in Apex, so the method is `articles`; `WITH USER_MODE` goes before `ORDER BY`; a wired Apex mock does not work in Jest, so the component calls Apex directly.
 - **Checked:** 4 Apex tests, 3 Jest tests, and a screenshot of the case page showing all 3 titles.
+
+## 2026-12-06: Week-2 definition of done (Claude Code)
+
+- **Accepted:** the review of the week-2 code (Apex, LWC, scripts, Node tools). Findings: none to fix.
+  The credit panel and the outbox run in user mode with explicit sharing; the one `shell: true` call
+  (`tools/cpq-golden/sf.mjs`) accepts only a plain org alias and fixed arguments; no key, token or
+  auth file is tracked and `.secrets` and `.sf` are ignored.
+- **Rejected:** reusing the existing `qtc-cpq` org to check the setup. It had been created before the
+  Knowledge feature was added to its definition, so `setup-cpq.sh` failed to deploy the Knowledge
+  files. A run on a deleted and recreated org passed instead; the old org was not evidence.
+- **Checked:** `setup.sh`, `verify-local.sh` (all PASS) and `check-demo.sh` on the main org; a full
+  `setup-cpq.sh` and `npm run cpq:golden` (5/5 PASS) on a new CPQ org.
