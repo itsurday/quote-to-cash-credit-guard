@@ -80,8 +80,12 @@ for object in $objects; do
   sf data query --target-org "$ORG_ALIAS" --json --query "$query" >"$OUT/$object.existing.json"
   node scripts/cpq/catalog.mjs body "$CATALOG" "$object" \
     "$OUT/$object.existing.json" "$pricebook_id" "$OUT/$object.body.json"
-  sf api request rest "$UPSERT/$object/QTC_Key__c" --method PATCH \
+  if ! sf api request rest "$UPSERT/$object/QTC_Key__c" --method PATCH \
     --header "Content-Type:application/json" --body "@$OUT/$object.body.json" \
-    --target-org "$ORG_ALIAS" >"$OUT/$object.answer.json"
+    --target-org "$ORG_ALIAS" >"$OUT/$object.answer.json"; then
+    echo "The request for $object failed. The answer:" >&2
+    cat "$OUT/$object.answer.json" >&2
+    exit 1
+  fi
   node scripts/cpq/catalog.mjs report "$CATALOG" "$object" "$OUT/$object.answer.json"
 done
