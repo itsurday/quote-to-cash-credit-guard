@@ -1,0 +1,53 @@
+{
+  "comment": "Expected CPQ prices for five synthetic quotes, worked out by hand from data/cpq/. List prices: Sponsored Listings 100, Display Ads 200, Campaign Analytics 50, Ad Campaign Package 0. Volume schedule on Sponsored Listings: 1-9 units 0%, 10-49 units 5%, 50 or more 10% (the tier applies to every unit). Price rule: Campaign Analytics costs 0 when the quote has Display Ads. Every quote is one Ad Campaign Package bundle: the first line is the package, the other lines are its options. The required option Sponsored Listings is on every quote.",
+  "quotes": [
+    {
+      "name": "1 required option only, 5 units",
+      "arithmetic": "Sponsored Listings 5 x 100 = 500; 5 units is in the 0% tier. Package 0. Quote 500.",
+      "expectedNetAmount": 500,
+      "lines": [
+        { "product": "QTC-AD-PACKAGE", "quantity": 1, "expectedNetTotal": 0 },
+        { "product": "QTC-SPONSORED-LISTINGS", "quantity": 5, "expectedNetTotal": 500 }
+      ]
+    },
+    {
+      "name": "2 Sponsored Listings, 10 units (5% tier)",
+      "arithmetic": "Sponsored Listings 10 x 100 x (1 - 0.05) = 950. Package 0. Quote 950.",
+      "expectedNetAmount": 950,
+      "lines": [
+        { "product": "QTC-AD-PACKAGE", "quantity": 1, "expectedNetTotal": 0 },
+        { "product": "QTC-SPONSORED-LISTINGS", "quantity": 10, "expectedNetTotal": 950 }
+      ]
+    },
+    {
+      "name": "3 Sponsored Listings, 50 units (10% tier)",
+      "arithmetic": "Sponsored Listings 50 x 100 x (1 - 0.10) = 4500. Package 0. Quote 4500.",
+      "expectedNetAmount": 4500,
+      "lines": [
+        { "product": "QTC-AD-PACKAGE", "quantity": 1, "expectedNetTotal": 0 },
+        { "product": "QTC-SPONSORED-LISTINGS", "quantity": 50, "expectedNetTotal": 4500 }
+      ]
+    },
+    {
+      "name": "4 Display Ads with Campaign Analytics (price rule)",
+      "arithmetic": "Sponsored Listings 5 x 100 = 500 (0% tier). Display Ads 2 x 200 = 400. Campaign Analytics 2 x 50 = 100 list, but the quote has Display Ads, so the price rule sets the price to 0: 0. Quote 500 + 400 + 0 = 900.",
+      "expectedNetAmount": 900,
+      "lines": [
+        { "product": "QTC-AD-PACKAGE", "quantity": 1, "expectedNetTotal": 0 },
+        { "product": "QTC-SPONSORED-LISTINGS", "quantity": 5, "expectedNetTotal": 500 },
+        { "product": "QTC-DISPLAY-ADS", "quantity": 2, "expectedNetTotal": 400 },
+        { "product": "QTC-CAMPAIGN-ANALYTICS", "quantity": 2, "expectedNetTotal": 0 }
+      ]
+    },
+    {
+      "name": "5 Campaign Analytics without Display Ads (no price rule)",
+      "arithmetic": "Sponsored Listings 5 x 100 = 500 (0% tier). Campaign Analytics 4 x 50 = 200, no Display Ads so the price rule does not apply. Quote 500 + 200 = 700.",
+      "expectedNetAmount": 700,
+      "lines": [
+        { "product": "QTC-AD-PACKAGE", "quantity": 1, "expectedNetTotal": 0 },
+        { "product": "QTC-SPONSORED-LISTINGS", "quantity": 5, "expectedNetTotal": 500 },
+        { "product": "QTC-CAMPAIGN-ANALYTICS", "quantity": 4, "expectedNetTotal": 200 }
+      ]
+    }
+  ]
+}
