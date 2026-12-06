@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ApprovalProcess xmlns="http://soap.sforce.com/2006/04/metadata">
+    <active>true</active>
+    <allowRecall>true</allowRecall>
+    <allowedSubmitters>
+        <type>owner</type>
+    </allowedSubmitters>
+    <approvalPageFields>
+        <field>Name</field>
+        <field>Account_Credit_Status__c</field>
+        <field>Account_Past_Due_Amount__c</field>
+        <field>SBQQ__NetAmount__c</field>
+        <field>SBQQ__CustomerDiscount__c</field>
+        <field>SBQQ__AverageCustomerDiscount__c</field>
+    </approvalPageFields>
+    <approvalStep>
+        <allowDelegate>false</allowDelegate>
+        <assignedApprover>
+            <!-- __APPROVERS__ -->
+            <whenMultipleApprovers>FirstResponse</whenMultipleApprovers>
+        </assignedApprover>
+        <label>Finance Review</label>
+        <name>Finance_Review</name>
+    </approvalStep>
+    <description>Finance decides on a quote with a discount over the policy limit, or for an account on Watch or Hold on a CPQ quote (ADR 0021).</description>
+    <enableMobileDeviceAccess>false</enableMobileDeviceAccess>
+    <entryCriteria>
+        <criteriaItems>
+            <field>SBQQ__Quote__c.Needs_Finance_Approval__c</field>
+            <operation>equals</operation>
+            <value>True</value>
+        </criteriaItems>
+        <criteriaItems>
+            <field>SBQQ__Quote__c.Finance_Approval_Current__c</field>
+            <operation>equals</operation>
+            <value>False</value>
+        </criteriaItems>
+    </entryCriteria>
+    <finalApprovalActions>
+        <action>
+            <name>Cpq_Quote_Finance_Approved</name>
+            <type>FieldUpdate</type>
+        </action>
+    </finalApprovalActions>
+    <finalApprovalRecordLock>false</finalApprovalRecordLock>
+    <finalRejectionActions>
+        <action>
+            <name>Cpq_Quote_Finance_Rejected</name>
+            <type>FieldUpdate</type>
+        </action>
+    </finalRejectionActions>
+    <finalRejectionRecordLock>false</finalRejectionRecordLock>
+    <initialSubmissionActions>
+        <action>
+            <name>Cpq_Quote_Finance_Pending</name>
+            <type>FieldUpdate</type>
+        </action>
+        <action>
+            <name>Cpq_Quote_Keep_Reviewed_Net</name>
+            <type>FieldUpdate</type>
+        </action>
+        <action>
+            <name>Cpq_Quote_Keep_Reviewed_Status</name>
+            <type>FieldUpdate</type>
+        </action>
+    </initialSubmissionActions>
+    <label>Finance Credit Approval</label>
+    <recallActions>
+        <action>
+            <name>Cpq_Quote_Finance_Recalled</name>
+            <type>FieldUpdate</type>
+        </action>
+    </recallActions>
+    <recordEditability>AdminOnly</recordEditability>
+    <showApprovalHistory>true</showApprovalHistory>
+</ApprovalProcess>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Needs_Finance_Approval__c</fullName>
+    <description>True when the discount is over the credit policy limit, or the account is on Watch or Hold.</description>
+    <formula>OR(
+    ROUND(SBQQ__CustomerDiscount__c, 4) &gt; $CustomMetadata.Credit_Policy__mdt.Default.Max_Discount_Percent__c,
+    ROUND(SBQQ__AverageCustomerDiscount__c, 4) &gt; $CustomMetadata.Credit_Policy__mdt.Default.Max_Discount_Percent__c,
+    ISPICKVAL(SBQQ__Account__r.Credit_Status__c, &quot;Watch&quot;),
+    ISPICKVAL(SBQQ__Account__r.Credit_Status__c, &quot;Hold&quot;)
+)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Needs Finance Approval</label>
+    <type>Checkbox</type>
+</CustomField>

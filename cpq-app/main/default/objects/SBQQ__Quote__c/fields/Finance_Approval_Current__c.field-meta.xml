@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Finance_Approval_Current__c</fullName>
+    <description>True when Finance approved the quote as it is now: same net amount, and approved with the hold in view if the account is on hold.</description>
+    <formula>AND(
+    ISPICKVAL(Finance_Approval_Status__c, &quot;Approved&quot;),
+    SBQQ__NetAmount__c = Finance_Reviewed_Net_Amount__c,
+    OR(
+        NOT(ISPICKVAL(SBQQ__Account__r.Credit_Status__c, &quot;Hold&quot;)),
+        Finance_Reviewed_Credit_Status__c = &quot;Hold&quot;
+    )
+)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Finance Approval Current</label>
+    <type>Checkbox</type>
+</CustomField>

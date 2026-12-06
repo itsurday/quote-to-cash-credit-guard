@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Finance_Hold_Gate</fullName>
+    <active>true</active>
+    <description>A CPQ quote for an account on Hold is not accepted without a current Finance approval (ADR 0021).</description>
+    <errorConditionFormula>AND(
+    ISPICKVAL(SBQQ__Account__r.Credit_Status__c, &quot;Hold&quot;),
+    ISPICKVAL(SBQQ__Status__c, &quot;Accepted&quot;),
+    OR(ISNEW(), NOT(Finance_Approval_Current__c))
+)</errorConditionFormula>
+    <errorMessage>This account is on credit hold. The quote cannot be accepted until Finance approves it as it is now. Submit it for approval.</errorMessage>
+</ValidationRule>

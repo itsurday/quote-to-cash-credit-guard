@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Finance_Reviewed_Credit_Status__c</fullName>
+    <description>The account credit status when the quote was submitted to Finance.</description>
+    <label>Finance Reviewed Credit Status</label>
+    <length>20</length>
+    <type>Text</type>
+</CustomField>

@@ -134,7 +134,7 @@ describe("access to the gate fields", () => {
       assert.match(
         set(),
         new RegExp(
-          `<fieldPermissions>\s*<editable>false</editable>\s*<field>SBQQ__Quote__c\.${name}</field>\s*<readable>true</readable>`
+          `<fieldPermissions>\\s*<editable>false</editable>\\s*<field>SBQQ__Quote__c\\.${name}</field>\\s*<readable>true</readable>`
         ),
         name
       );

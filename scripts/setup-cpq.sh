@@ -27,3 +27,4 @@ bash scripts/setup.sh
 # The org is only usable for the CPQ work if the package can price a quote without a person.
 bash scripts/cpq/price-check.sh
 bash scripts/cpq/load-catalog.sh
+bash scripts/cpq/configure-quote-gate.sh
