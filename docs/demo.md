@@ -30,8 +30,8 @@ Open these in advance:
 | 0:40–1:15 | Run command 2. Open account AR-D001 (command 3). Show the **creditPanel**: Hold badge, past due, open invoices. Open its quote **Demo quote - 20% discount**, set the status to `Accepted` and save | "The account is on Hold with 12,500 past due, and the rep sees it on the quote page. Accepting is refused. Submit for Approval routes to Finance. A sales rep cannot edit the credit fields; tests run as that rep." |
 | 1:15–1:45 | Run command 4 (payment). Refresh the AR-D001 case and the creditPanel | "A Flow opened the case with two milestones. The payment arrives: the case closes, the panel drops the invoice. No Apex in the case logic." |
 | 1:45–2:15 | Close an Opportunity of an AR customer, then run `npm run ar-sim -- --once` twice (command 7). Open the account: the new invoice | "Closed won stores one outbound message in the same transaction. The AR system pulls it, issues the invoice and acks it. The second poll finds nothing. A crash between the invoice and the ack is safe: the repeat is a duplicate." |
-| 2:15–2:35 | Run `npm run cpq:golden` against the CPQ org (command 8) | "A separate org runs the real CPQ package. Five fixed quotes are priced by hand and compared to the cent. Limit: I did not try the quote line editor, only the Quote API." |
-| 2:35–3:00 | Show the verification table (command 6), then one rejected entry of the AI log | "The gate wants 90% coverage on each critical class. This is the full run on this machine; GitHub CI stays off while the repository is private. I rejected ESLint 10 for the LWC because its parser crashed." |
+| 2:15–2:40 | Run `npm run cpq:golden` against the CPQ org (command 8) | "A separate org runs the real CPQ package. Five fixed quotes are priced by hand and compared to the cent. Limit: I did not try the quote line editor, only the Quote API." |
+| 2:40–3:00 | Show the verification table (command 6), then one rejected entry of the AI log | "The gate wants 90% coverage on each critical class. This is the full run on this machine; GitHub CI stays off while the repository is private. I rejected ESLint 10 for the LWC because its parser crashed." |
 
 ## Commands
 
