@@ -223,3 +223,15 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
 - **Checked:** 12 Apex tests in the CPQ org as a `System.runAs` rep, passing on the first run, so the
   assertions were read again: the over-limit test passes only because the at-limit test stays false.
   The average-discount path is not covered; the ADR says so.
+
+## 2026-12-06: credit panel (Claude Code)
+
+- **Accepted:** the Apex controller, selector methods, LWC and Jest tests.
+- **Changed:** the ticket wanted AR events for every user. The security model keeps `AR_Event__c`
+  private, so the controller reports `eventsVisible` and the panel says why the list is empty
+  (ADR 0022). The first permission set change also listed `Invoice_Number__c`; the deploy refused it
+  because the field is required, so it was removed.
+- **Rejected:** ESLint 10 with the LWC config (it crashed in the parser), and Prettier's default HTML
+  parser for templates (it quoted the bindings).
+- **Checked:** 7 Apex tests in the scratch org and 5 Jest tests; the lint and format commands.
+- **Delegated:** the README section went to a worker; the run never finished, so it was written by hand.

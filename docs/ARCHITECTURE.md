@@ -134,6 +134,19 @@ In the CPQ org the same gate is repeated on `SBQQ__Quote__c` (fields, approval p
 rule), deployed from `cpq-app/` only; no Apex reads quotes, so there is no `QuoteSource` interface.
 `CpqQuoteGateTest` exercises it. See [ADR 0021](adr/0021-cpq-quote-credit-gate.md).
 
+## Credit panel
+
+```
+ Account or Quote page -> creditPanel (LWC, read-only)
+   -> CreditPanelController.load(recordId)   with sharing, cacheable
+        Quote Id -> QuoteSelector -> its account
+        AccountSelector, InvoiceSelector (10 open), ArEventSelector (10 newest)   all WITH USER_MODE
+   <- one Panel: status, past due, invoices, events, eventsVisible
+```
+
+AR events are returned only to users who may read `AR_Event__c`. See
+[ADR 0022](adr/0022-credit-panel.md).
+
 ## Collections cases
 
 ```

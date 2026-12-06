@@ -145,6 +145,13 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
 4. In the Approval History list, choose Submit for Approval. Approve it (you also play Finance).
 5. Accept the quote. Change the discount: refused, because the approval no longer covers the quote.
 
+## See the credit panel
+
+- The `creditPanel` Lightning web component shows on the Account and Quote record pages: a credit status badge (Good, Watch or Hold), the past-due amount, up to 10 open invoices and the last 10 AR events ([ADR 0022](docs/adr/0022-credit-panel.md)).
+- It is read-only. The Apex class `CreditPanelController` reads in user mode (`with sharing`, `WITH USER_MODE`), so a rep sees only the accounts they may see.
+- AR events are raw integration data. Only users who may read `AR_Event__c` (admins and the integration user) see them; for everyone else the panel says so.
+- Jest tests: `npm run test:unit`. Apex tests: `bash scripts/run-apex-tests.sh`.
+
 ## Try a collections case
 
 1. Open the app **Collections Console**, open the Omni-Channel widget at the bottom left and choose
