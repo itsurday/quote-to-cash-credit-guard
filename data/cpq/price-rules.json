@@ -1,0 +1,13 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-rule-analytics-free",
+      "Name": "Campaign Analytics free with Display Ads",
+      "SBQQ__Active__c": true,
+      "SBQQ__TargetObject__c": "Calculator",
+      "SBQQ__EvaluationEvent__c": "On Calculate",
+      "SBQQ__ConditionsMet__c": "All",
+      "SBQQ__EvaluationOrder__c": 10
+    }
+  ]
+}

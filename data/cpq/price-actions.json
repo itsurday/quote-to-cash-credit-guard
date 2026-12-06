@@ -1,0 +1,24 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-action-analytics-price-type",
+      "SBQQ__Rule__r": {
+        "QTC_Key__c": "qtc-rule-analytics-free"
+      },
+      "SBQQ__Order__c": 1,
+      "SBQQ__TargetObject__c": "Quote Line",
+      "SBQQ__Field__c": "SBQQ__SpecialPriceType__c",
+      "SBQQ__Value__c": "Custom"
+    },
+    {
+      "QTC_Key__c": "qtc-action-analytics-special-price",
+      "SBQQ__Rule__r": {
+        "QTC_Key__c": "qtc-rule-analytics-free"
+      },
+      "SBQQ__Order__c": 2,
+      "SBQQ__TargetObject__c": "Quote Line",
+      "SBQQ__Field__c": "SBQQ__SpecialPrice__c",
+      "SBQQ__Value__c": "0"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "packageDirectories": [{ "path": "force-app", "default": true }],
+  "packageDirectories": [{ "path": "force-app", "default": true }, { "path": "cpq-app" }],
   "name": "quote-to-cash-credit-guard",
   "namespace": "",
   "sfdcLoginUrl": "https://login.salesforce.com",

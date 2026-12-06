@@ -252,6 +252,8 @@ The catalogue is synthetic, generic data in `data/cpq/`:
 
 Running the load again updates the same records and creates no duplicates: every record has a unique external ID ([ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md)).
 
+CPQ calculates as Salesforce's platform integration user, which a new org does not let read price rules; the load gives that user read access first ([ADR 0019](docs/adr/0019-cpq-calculating-user-access.md)).
+
 The setup also has CPQ calculate a synthetic quote through its Quote API, with no browser step ([ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md)). The quote line editor was not tried, and there are no golden quotes yet.
 
 ## Architecture and decisions

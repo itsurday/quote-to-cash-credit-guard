@@ -1,0 +1,29 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-condition-line-is-analytics",
+      "SBQQ__Rule__r": {
+        "QTC_Key__c": "qtc-rule-analytics-free"
+      },
+      "SBQQ__Index__c": 1,
+      "SBQQ__Object__c": "Quote Line",
+      "SBQQ__Field__c": "SBQQ__ProductCode__c",
+      "SBQQ__Operator__c": "equals",
+      "SBQQ__FilterType__c": "Value",
+      "SBQQ__Value__c": "QTC-CAMPAIGN-ANALYTICS"
+    },
+    {
+      "QTC_Key__c": "qtc-condition-quote-has-display-ads",
+      "SBQQ__Rule__r": {
+        "QTC_Key__c": "qtc-rule-analytics-free"
+      },
+      "SBQQ__Index__c": 2,
+      "SBQQ__TestedVariable__r": {
+        "QTC_Key__c": "qtc-variable-display-ads-quantity"
+      },
+      "SBQQ__Operator__c": "greater than",
+      "SBQQ__FilterType__c": "Value",
+      "SBQQ__Value__c": "0"
+    }
+  ]
+}

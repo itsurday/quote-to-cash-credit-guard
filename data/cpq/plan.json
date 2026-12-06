@@ -1,0 +1,54 @@
+[
+  {
+    "sobject": "SBQQ__DiscountSchedule__c",
+    "file": "discount-schedules.json"
+  },
+  {
+    "sobject": "SBQQ__DiscountTier__c",
+    "file": "discount-tiers.json",
+    "insertOnly": [
+      "SBQQ__Schedule__r"
+    ]
+  },
+  {
+    "sobject": "Product2",
+    "file": "products.json"
+  },
+  {
+    "sobject": "PricebookEntry",
+    "file": "pricebook-entries.json",
+    "insertOnly": [
+      "Pricebook2Id",
+      "Product2"
+    ]
+  },
+  {
+    "sobject": "SBQQ__ProductOption__c",
+    "file": "product-options.json",
+    "insertOnly": [
+      "SBQQ__ConfiguredSKU__r"
+    ]
+  },
+  {
+    "sobject": "SBQQ__SummaryVariable__c",
+    "file": "summary-variables.json"
+  },
+  {
+    "sobject": "SBQQ__PriceRule__c",
+    "file": "price-rules.json"
+  },
+  {
+    "sobject": "SBQQ__PriceCondition__c",
+    "file": "price-conditions.json",
+    "insertOnly": [
+      "SBQQ__Rule__r"
+    ]
+  },
+  {
+    "sobject": "SBQQ__PriceAction__c",
+    "file": "price-actions.json",
+    "insertOnly": [
+      "SBQQ__Rule__r"
+    ]
+  }
+]

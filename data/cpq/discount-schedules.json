@@ -1,0 +1,10 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-schedule-listings-volume",
+      "Name": "Sponsored Listings volume",
+      "SBQQ__Type__c": "Range",
+      "SBQQ__DiscountUnit__c": "Percent"
+    }
+  ]
+}

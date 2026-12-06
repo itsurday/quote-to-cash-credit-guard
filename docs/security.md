@@ -172,6 +172,25 @@ fixture file it is given to the org in `.secrets/`, so use it with synthetic dat
 (`INV-D`, `INV-X`, `AR-D`). `scripts/check-demo.sh`, and so `verify-local.sh`, runs it first: do not
 use those prefixes for anything you want to keep.
 
+## CPQ catalogue (optional org)
+
+Only the CPQ org gets `cpq-app/`: one custom field, `QTC_Key__c`, on the product, price book entry and
+CPQ configuration objects that `data/cpq/` fills, and the `CPQ_Catalog_Admin` permission set, which
+grants read and edit on those fields and nothing else
+([ADR 0018](adr/0018-cpq-catalogue-upsert-by-external-id.md)). Object access comes from the CPQ
+package's own permission sets. `scripts/cpq/load-catalog.sh` runs as the admin who set up the org,
+assigns the set to that user, activates the standard price book and upserts the records in user
+context through the REST API. The key is a label, not a secret.
+
+### The user that calculates quotes
+
+CPQ runs part of a calculation as Salesforce's **platform integration user**, which a new org does not
+let read price rules. The load script gives that user a CPQ Standard permission set licence (one of
+four in the org) and `CPQ_Calculation_Rules_Read`: read on price rules, conditions, actions, summary
+variables and lookup queries (all records of those, with their package fields) and read on products.
+No create, edit, delete or system permission
+([ADR 0019](adr/0019-cpq-calculating-user-access.md)). CPQ org only.
+
 ## Health views
 
 The **AR Events** tab (shown by `AR_Admin`), its list views and the **AR Integration Health** report

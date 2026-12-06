@@ -1,0 +1,15 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-variable-display-ads-quantity",
+      "Name": "Display Ads quantity",
+      "SBQQ__TargetObject__c": "Quote Line",
+      "SBQQ__Scope__c": "Quote",
+      "SBQQ__AggregateFunction__c": "Sum",
+      "SBQQ__AggregateField__c": "SBQQ__Quantity__c",
+      "SBQQ__FilterField__c": "SBQQ__ProductCode__c",
+      "SBQQ__Operator__c": "equals",
+      "SBQQ__FilterValue__c": "QTC-DISPLAY-ADS"
+    }
+  ]
+}

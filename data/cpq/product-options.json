@@ -1,0 +1,49 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-option-sponsored-listings",
+      "SBQQ__ConfiguredSKU__r": {
+        "QTC_Key__c": "qtc-product-ad-package"
+      },
+      "SBQQ__OptionalSKU__r": {
+        "QTC_Key__c": "qtc-product-sponsored-listings"
+      },
+      "SBQQ__Number__c": 10,
+      "SBQQ__Type__c": "Component",
+      "SBQQ__Required__c": true,
+      "SBQQ__Selected__c": true,
+      "SBQQ__Quantity__c": 1,
+      "SBQQ__QuantityEditable__c": true
+    },
+    {
+      "QTC_Key__c": "qtc-option-display-ads",
+      "SBQQ__ConfiguredSKU__r": {
+        "QTC_Key__c": "qtc-product-ad-package"
+      },
+      "SBQQ__OptionalSKU__r": {
+        "QTC_Key__c": "qtc-product-display-ads"
+      },
+      "SBQQ__Number__c": 20,
+      "SBQQ__Type__c": "Component",
+      "SBQQ__Required__c": false,
+      "SBQQ__Selected__c": false,
+      "SBQQ__Quantity__c": 1,
+      "SBQQ__QuantityEditable__c": true
+    },
+    {
+      "QTC_Key__c": "qtc-option-campaign-analytics",
+      "SBQQ__ConfiguredSKU__r": {
+        "QTC_Key__c": "qtc-product-ad-package"
+      },
+      "SBQQ__OptionalSKU__r": {
+        "QTC_Key__c": "qtc-product-campaign-analytics"
+      },
+      "SBQQ__Number__c": 30,
+      "SBQQ__Type__c": "Component",
+      "SBQQ__Required__c": false,
+      "SBQQ__Selected__c": false,
+      "SBQQ__Quantity__c": 1,
+      "SBQQ__QuantityEditable__c": true
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-tier-1-to-9",
+      "Name": "1 to 9 units",
+      "SBQQ__Schedule__r": {
+        "QTC_Key__c": "qtc-schedule-listings-volume"
+      },
+      "SBQQ__Number__c": 1,
+      "SBQQ__LowerBound__c": 1,
+      "SBQQ__UpperBound__c": 10,
+      "SBQQ__Discount__c": 0
+    },
+    {
+      "QTC_Key__c": "qtc-tier-10-to-49",
+      "Name": "10 to 49 units",
+      "SBQQ__Schedule__r": {
+        "QTC_Key__c": "qtc-schedule-listings-volume"
+      },
+      "SBQQ__Number__c": 2,
+      "SBQQ__LowerBound__c": 10,
+      "SBQQ__UpperBound__c": 50,
+      "SBQQ__Discount__c": 5
+    },
+    {
+      "QTC_Key__c": "qtc-tier-50-and-more",
+      "Name": "50 units or more",
+      "SBQQ__Schedule__r": {
+        "QTC_Key__c": "qtc-schedule-listings-volume"
+      },
+      "SBQQ__Number__c": 3,
+      "SBQQ__LowerBound__c": 50,
+      "SBQQ__UpperBound__c": null,
+      "SBQQ__Discount__c": 10
+    }
+  ]
+}

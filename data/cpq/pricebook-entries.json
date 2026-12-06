@@ -1,0 +1,49 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-price-ad-package",
+      "Pricebook2Id": "@standard",
+      "Product2": {
+        "QTC_Key__c": "qtc-product-ad-package"
+      },
+      "UnitPrice": 0,
+      "IsActive": true
+    },
+    {
+      "QTC_Key__c": "qtc-price-sponsored-listings",
+      "Pricebook2Id": "@standard",
+      "Product2": {
+        "QTC_Key__c": "qtc-product-sponsored-listings"
+      },
+      "UnitPrice": 100,
+      "IsActive": true
+    },
+    {
+      "QTC_Key__c": "qtc-price-display-ads",
+      "Pricebook2Id": "@standard",
+      "Product2": {
+        "QTC_Key__c": "qtc-product-display-ads"
+      },
+      "UnitPrice": 200,
+      "IsActive": true
+    },
+    {
+      "QTC_Key__c": "qtc-price-campaign-analytics",
+      "Pricebook2Id": "@standard",
+      "Product2": {
+        "QTC_Key__c": "qtc-product-campaign-analytics"
+      },
+      "UnitPrice": 50,
+      "IsActive": true
+    },
+    {
+      "QTC_Key__c": "qtc-price-onboarding",
+      "Pricebook2Id": "@standard",
+      "Product2": {
+        "QTC_Key__c": "qtc-product-onboarding"
+      },
+      "UnitPrice": 1000,
+      "IsActive": true
+    }
+  ]
+}

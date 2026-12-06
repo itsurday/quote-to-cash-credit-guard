@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>QTC_Key__c</fullName>
+    <caseSensitive>false</caseSensitive>
+    <description>Stable key of a catalogue record loaded from data/cpq (ADR 0018).</description>
+    <externalId>true</externalId>
+    <label>QTC Key</label>
+    <length>80</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>

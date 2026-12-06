@@ -1,0 +1,53 @@
+{
+  "records": [
+    {
+      "QTC_Key__c": "qtc-product-ad-package",
+      "Name": "Ad Campaign Package",
+      "ProductCode": "QTC-AD-PACKAGE",
+      "Description": "Bundle of advertising and retail software for business customers",
+      "IsActive": true,
+      "SBQQ__ConfigurationType__c": "Allowed",
+      "SBQQ__ConfigurationEvent__c": "Always"
+    },
+    {
+      "QTC_Key__c": "qtc-product-sponsored-listings",
+      "Name": "Sponsored Listings",
+      "ProductCode": "QTC-SPONSORED-LISTINGS",
+      "Description": "Promoted product placements, per unit and year",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__SubscriptionType__c": "Renewable",
+      "SBQQ__DiscountSchedule__r": {
+        "QTC_Key__c": "qtc-schedule-listings-volume"
+      }
+    },
+    {
+      "QTC_Key__c": "qtc-product-display-ads",
+      "Name": "Display Ads",
+      "ProductCode": "QTC-DISPLAY-ADS",
+      "Description": "Banner advertising, per unit and year",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__SubscriptionType__c": "Renewable"
+    },
+    {
+      "QTC_Key__c": "qtc-product-campaign-analytics",
+      "Name": "Campaign Analytics",
+      "ProductCode": "QTC-CAMPAIGN-ANALYTICS",
+      "Description": "Campaign reporting, per unit and year",
+      "IsActive": true,
+      "SBQQ__SubscriptionPricing__c": "Fixed Price",
+      "SBQQ__SubscriptionTerm__c": 12,
+      "SBQQ__SubscriptionType__c": "Renewable"
+    },
+    {
+      "QTC_Key__c": "qtc-product-onboarding",
+      "Name": "Onboarding Service",
+      "ProductCode": "QTC-ONBOARDING",
+      "Description": "Set-up of the first campaign, charged once",
+      "IsActive": true
+    }
+  ]
+}
