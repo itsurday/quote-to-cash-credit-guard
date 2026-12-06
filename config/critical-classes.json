@@ -12,6 +12,11 @@
     "ArEventSelector",
     "InvoiceSelector",
     "CreditPanelController",
-    "QuoteSelector"
+    "QuoteSelector",
+    "OutboxService",
+    "OutboxResource",
+    "OutboxSelector",
+    "OpportunityTriggerHandler",
+    "OpportunityTrigger"
   ]
 }

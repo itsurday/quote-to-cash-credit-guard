@@ -196,7 +196,8 @@ describe("permission sets", () => {
       "AR_Event__c",
       "AR_Signal__e",
       "Account",
-      "Invoice__c"
+      "Invoice__c",
+      "Outbound_Message__c"
     ]);
     assert.equal(objects.AR_Event__c.create, true);
     assert.equal(objects.Account.create, false);
@@ -208,7 +209,7 @@ describe("permission sets", () => {
       .sort();
     assert.deepEqual(accountFields, CREDIT_FIELDS);
     for (const grant of fieldGrants("AR_Integration")) {
-      assert.match(grant.field, /^(AR_Event__c|Invoice__c|Account)\.\w+__c$/);
+      assert.match(grant.field, /^(AR_Event__c|Invoice__c|Account|Outbound_Message__c)\.\w+__c$/);
     }
   });
 
@@ -229,11 +230,11 @@ describe("permission sets", () => {
     }
   });
 
-  test("the integration may call the REST entry point and no other class", () => {
+  test("the integration may call the two REST entry points and no other class", () => {
     const granted = blocks(permissionSet("AR_Integration"), "classAccesses")
       .filter((block) => value(block, "enabled") === "true")
       .map((block) => value(block, "apexClass"));
-    assert.deepEqual(granted, ["ArEventResource"]);
+    assert.deepEqual(granted, ["ArEventResource", "OutboxResource"]);
   });
 
   test("every optional custom field is readable by the admin permission set", () => {

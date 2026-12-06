@@ -11,6 +11,7 @@ cases, health views and the replay tooling. Synthetic data only.
 | Contact | Controlled by parent (the scratch org's default) | Follows the account |
 | Case, Opportunity | Private | Salesforce requires this once accounts are private |
 | `AR_Event__c` | Private | Raw integration data. The integration user owns it; otherwise only admins see it |
+| `Outbound_Message__c` | Public read/write | Reps own the deals that create it and the integration user must see every row. Object permission, held only by `AR_Integration` and `AR_Admin`, keeps everyone else out ([ADR 0023](adr/0023-transactional-outbox-pull.md)) |
 | `Invoice__c` | Public read only | The integration user owns every invoice. Object permission decides who reads, and only some permission sets grant it ([ADR 0011](adr/0011-record-access.md)) |
 
 ## How people get access to AR customers
@@ -44,6 +45,7 @@ All Data.
 | `Invoice__c` | R (four fields, for the credit panel) | R | R | R C E | R C E D |
 | `AR_Event__c` | - | - | - | R C E (own records) | R C E D |
 | `AR_Signal__e` | - | - | - | R C | From profile |
+| `Outbound_Message__c` | - | - | - | R E (not Payload) | R C E D |
 | Case | From the rep's profile | R E (collections cases) | - | - (the Flow creates them, see below) | From profile |
 | `Case.Invoice__c` | - | R | - | - | R E |
 | `Case.EntitlementId`, `Entitlement` | From profile | R | - | - | `EntitlementId` R |
@@ -259,3 +261,20 @@ collections and finance rules have the same shape but no live check yet.
 - An admin can add anyone to the three groups. Group membership is not in source control.
 - The certificate is self-signed and valid for one year. To rotate it, delete
   `.secrets/ar-integration.*` and run `setup.sh` again.
+
+## The outbox
+
+`OutboxResource` (`GET /ar/v1/outbox`, `POST /ar/v1/outbox/ack`) is granted only by `AR_Integration`
+([ADR 0023](adr/0023-transactional-outbox-pull.md)). New fields on `Outbound_Message__c`: `Payload__c`
+(integration read only), `Next_Attempt_At__c` and `Last_Error__c` (read, edit). `Message_Key__c`,
+`Type__c`, `Status__c` and `Attempts__c` are required, so every user with the object permission has them.
+
+| Class | Sharing keyword | Why |
+|---|---|---|
+| `OutboxResource` | `with sharing` (`global`) | Runs with the integration user's access |
+| `OutboxService` | `with sharing` | Reads and updates in user mode |
+| `OpportunityTriggerHandler` | `without sharing` | The rep who closes the deal cannot read the outbox; the message must still be made and carry the same facts. It writes only `Outbound_Message__c` |
+| `OutboxSelector` | `inherited sharing` | Outbox reads `WITH USER_MODE`; `existingKeys` and `forInvoiceRequest` are `WITH SYSTEM_MODE` for the trigger, reason in the class |
+
+The ack body is untrusted: at most 200 items, `result` must be SENT or FAILED, errors are cut to 255
+characters, and a bad item gets an error on its own result.

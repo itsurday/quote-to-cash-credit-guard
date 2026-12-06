@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status__c</fullName>
+    <description>PENDING waits for pickup or retry. SENT is acknowledged. FAILED is not used at rest: a failed ack leaves PENDING with a later Next_Attempt_At__c. DEAD gave up after 5 attempts.</description>
+    <label>Status</label>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>PENDING</fullName>
+                <default>true</default>
+                <label>PENDING</label>
+            </value>
+            <value>
+                <fullName>SENT</fullName>
+                <default>false</default>
+                <label>SENT</label>
+            </value>
+            <value>
+                <fullName>FAILED</fullName>
+                <default>false</default>
+                <label>FAILED</label>
+            </value>
+            <value>
+                <fullName>DEAD</fullName>
+                <default>false</default>
+                <label>DEAD</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <required>true</required>
+</CustomField>

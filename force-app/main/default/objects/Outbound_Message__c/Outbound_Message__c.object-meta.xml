@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>A message for the AR system, stored in the same transaction as the change that caused it (transactional outbox, ADR 0023). The AR system pulls it over REST.</description>
+    <enableReports>true</enableReports>
+    <externalSharingModel>ReadWrite</externalSharingModel>
+    <label>Outbound Message</label>
+    <nameField>
+        <displayFormat>OUT-{000000}</displayFormat>
+        <label>Outbound Message Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Outbound Messages</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+</CustomObject>

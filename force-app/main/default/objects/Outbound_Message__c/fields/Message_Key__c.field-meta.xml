@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Message_Key__c</fullName>
+    <description>Opportunity Id + type, for example 006xx0000000001INVOICE_REQUEST. Its uniqueness means a re-save cannot make a second message (ADR 0023).</description>
+    <label>Message Key</label>
+    <type>Text</type>
+    <length>100</length>
+    <externalId>true</externalId>
+    <unique>true</unique>
+    <caseSensitive>true</caseSensitive>
+    <required>true</required>
+</CustomField>

@@ -145,6 +145,11 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
 4. In the Approval History list, choose Submit for Approval. Approve it (you also play Finance).
 5. Accept the quote. Change the discount: refused, because the approval no longer covers the quote.
 
+## Invoice requests for the AR system
+
+- Closing an Opportunity as Closed Won stores one `Outbound_Message__c` in the same transaction (a transactional outbox). Re-saving never makes a second one.
+- The AR system pulls: `GET /services/apexrest/ar/v1/outbox?limit=50`, then confirms with `POST /services/apexrest/ar/v1/outbox/ack` (`[{"messageKey":"...","result":"SENT|FAILED","error":"..."}]`). A failed send is retried after 1, 2, 4 and 8 minutes; the fifth failure makes the message DEAD. Only `AR_Integration` may call it ([ADR 0023](docs/adr/0023-transactional-outbox-pull.md)).
+
 ## See the credit panel
 
 - The `creditPanel` Lightning web component shows on the Account and Quote record pages: a credit status badge (Good, Watch or Hold), the past-due amount, up to 10 open invoices and the last 10 AR events ([ADR 0022](docs/adr/0022-credit-panel.md)).

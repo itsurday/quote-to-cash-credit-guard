@@ -235,3 +235,12 @@ Where AI tools were used, what they produced, what was rejected or changed, and 
   parser for templates (it quoted the bindings).
 - **Checked:** 7 Apex tests in the scratch org and 5 Jest tests; the lint and format commands.
 - **Delegated:** the README section went to a worker; the run never finished, so it was written by hand.
+
+## 2026-12-07: transactional outbox (Claude Code)
+
+- **Accepted:** the object, trigger handler, service, REST resource and `OutboxTest` (ADR 0023).
+- **Changed:** the first draft used `/ar/v1/outbox*` as the URL mapping and a method named `list`; the
+  compiler refused both. A second draft failed the duplicate-in-batch check before the result check;
+  the tests caught it. The close date test assumed the date stays; Salesforce sets it to today.
+- **Checked:** 15 Apex tests in the scratch org, and a live GET through `sf api request rest` to prove the
+  new mapping wins over `/ar/v1/*`.

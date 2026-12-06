@@ -147,6 +147,20 @@ rule), deployed from `cpq-app/` only; no Apex reads quotes, so there is no `Quot
 AR events are returned only to users who may read `AR_Event__c`. See
 [ADR 0022](adr/0022-credit-panel.md).
 
+## Outbound invoice requests (outbox)
+
+```
+ Opportunity -> Closed Won
+   -> OpportunityTrigger -> OpportunityTriggerHandler    same transaction
+        OutboxSelector (existing keys, deal facts)        system mode, reason in the class
+        upsert Outbound_Message__c on Message_Key__c      PENDING
+ AR system polls
+   GET  /ar/v1/outbox?limit=50   -> OutboxResource -> OutboxService.pending   due PENDING/FAILED
+   POST /ar/v1/outbox/ack        -> OutboxService.acknowledge                 SENT / FAILED (backoff 1,2,4,8 min) / DEAD at 5
+```
+
+See [ADR 0023](adr/0023-transactional-outbox-pull.md).
+
 ## Collections cases
 
 ```
@@ -215,3 +229,4 @@ the integration user on committed records. See [ADR 0015](adr/0015-collections-c
 | [0018](adr/0018-cpq-catalogue-upsert-by-external-id.md) | The CPQ catalogue is JSON in Git, upserted by external ID |
 | [0019](adr/0019-cpq-calculating-user-access.md) | The user that calculates CPQ quotes may read the price rules |
 | [0020](adr/0020-cpq-golden-quote-check.md) | The golden-quote check runs through the Salesforce CLI |
+| [0023](adr/0023-transactional-outbox-pull.md) | Invoice requests through a transactional outbox, pulled by the AR system |
