@@ -21,7 +21,9 @@ case "$1 $2" in
     else
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_EXISTING}}"
     fi ;;
-  "api request") ${cpqAnswer} ;;
+  "api request")
+    if [[ -n "$FAKE_REQUEST_ERROR" ]]; then echo "$FAKE_REQUEST_ERROR"; exit 1; fi
+    ${cpqAnswer} ;;
   "org assign")
     if [[ -n "$FAKE_ASSIGN_ERROR" ]]; then echo "$FAKE_ASSIGN_ERROR"; exit 1; fi ;;
 esac
@@ -29,7 +31,13 @@ esac
 
 const PLATFORM_USER = [{ Username: "cloud@00dexample" }];
 
-function runLoad({ existing = [], failing = "", assignError = "", users = PLATFORM_USER } = {}) {
+function runLoad({
+  existing = [],
+  failing = "",
+  assignError = "",
+  users = PLATFORM_USER,
+  requestError = ""
+} = {}) {
   const directory = scratchFolder("load-catalog-test-");
   const file = (name) => join(directory, name);
   writeCommand(file("sf"), FAKE_SF);
@@ -44,6 +52,7 @@ function runLoad({ existing = [], failing = "", assignError = "", users = PLATFO
       FAKE_EXISTING: JSON.stringify(existing),
       FAKE_FAILING_OBJECT: failing,
       FAKE_ASSIGN_ERROR: assignError,
+      FAKE_REQUEST_ERROR: requestError,
       FAKE_CALCULATING_USERS: JSON.stringify(users)
     }
   });
@@ -115,6 +124,12 @@ describe("scripts/cpq/load-catalog.sh", () => {
   test("goes on when the access is already assigned", () => {
     const result = runLoad({ assignError: "Duplicate PermissionSetAssignment" });
     assert.equal(result.status, 0, result.stderr);
+  });
+
+  test("shows the answer when the request itself fails", () => {
+    const result = runLoad({ requestError: '[{"errorCode":"JSON_PARSER_ERROR"}]' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /JSON_PARSER_ERROR/);
   });
 
   test("stops at the first object the org refuses and shows why", () => {
