@@ -150,6 +150,7 @@ reason. What each event type does: [architecture](docs/ARCHITECTURE.md#what-an-e
 - The `creditPanel` Lightning web component shows on the Account and Quote record pages: a credit status badge (Good, Watch or Hold), the past-due amount, up to 10 open invoices and the last 10 AR events ([ADR 0022](docs/adr/0022-credit-panel.md)).
 - It is read-only. The Apex class `CreditPanelController` reads in user mode (`with sharing`, `WITH USER_MODE`), so a rep sees only the accounts they may see.
 - AR events are raw integration data. Only users who may read `AR_Event__c` (admins and the integration user) see them; for everyone else the panel says so.
+- ![Credit panel on a Hold account](docs/img/credit-panel.png)
 - Jest tests: `npm run test:unit`. Apex tests: `bash scripts/run-apex-tests.sh`.
 
 ## Try a collections case
