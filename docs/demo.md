@@ -73,6 +73,20 @@ Open these in advance:
    grep -A 12 "| Class | Coverage | Result |" test-results/verify/apex.log
    ```
 
+7. Optional, close the loop: play the AR system for a closed deal. Close an Opportunity of an AR
+   customer that has an Amount, then:
+
+   ```bash
+   npm run ar-sim -- --once
+   npm run ar-sim -- --once
+   ```
+
+   The first run polls the outbox, issues one invoice and acks it `SENT`; the second polls nothing.
+   Open the account: the new invoice (`INV-` and ten characters) is in the Invoices list and in the
+   creditPanel. If the run dies between the event and the ack, the next run gets `DUPLICATE` from
+   the intake and only acks (covered by `tests/tools/ar-sim.test.mjs`). `--fail-rate 0.3` acks some
+   messages `FAILED` to show the backoff; `--loop --interval 30` keeps polling.
+
 ## What to expect
 
 | Step | Result |
