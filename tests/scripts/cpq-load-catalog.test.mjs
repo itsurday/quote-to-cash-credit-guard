@@ -14,7 +14,9 @@ const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
   "data query")
-    if [[ "$*" == *"FROM Pricebook2"* ]]; then
+    if [[ "$*" == *"CloudIntegrationUser"* ]]; then
+      echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_CALCULATING_USERS}}"
+    elif [[ "$*" == *"FROM Pricebook2"* ]]; then
       echo '{"status":0,"result":{"records":[{"Id":"01s000000000001AAA"}]}}'
     else
       echo "{\\"status\\":0,\\"result\\":{\\"records\\":$FAKE_EXISTING}}"
@@ -25,7 +27,9 @@ case "$1 $2" in
 esac
 `;
 
-function runLoad({ existing = [], failing = "", assignError = "" } = {}) {
+const PLATFORM_USER = [{ Username: "cloud@00dexample" }];
+
+function runLoad({ existing = [], failing = "", assignError = "", users = PLATFORM_USER } = {}) {
   const directory = scratchFolder("load-catalog-test-");
   const file = (name) => join(directory, name);
   writeCommand(file("sf"), FAKE_SF);
@@ -39,7 +43,8 @@ function runLoad({ existing = [], failing = "", assignError = "" } = {}) {
       FAKE_SF_LOG: file("calls.log"),
       FAKE_EXISTING: JSON.stringify(existing),
       FAKE_FAILING_OBJECT: failing,
-      FAKE_ASSIGN_ERROR: assignError
+      FAKE_ASSIGN_ERROR: assignError,
+      FAKE_CALCULATING_USERS: JSON.stringify(users)
     }
   });
   return { ...result, file, calls: readFileSync(file("calls.log"), "utf8") };
@@ -80,6 +85,31 @@ describe("scripts/cpq/load-catalog.sh", () => {
     const [first, second] = JSON.parse(sent(again)).records;
     assert.equal(first.Pricebook2Id, undefined);
     assert.equal(second.Pricebook2Id, "01s000000000001AAA");
+  });
+
+  test("lets the platform integration user read the rules before it loads one", () => {
+    const { calls } = runLoad();
+    const licence = calls.indexOf(
+      "org assign permsetlicense --name SalesforceCPQ_CPQStandardPerm --on-behalf-of cloud@00dexample"
+    );
+    const set = calls.indexOf(
+      "org assign permset --name CPQ_Calculation_Rules_Read --on-behalf-of cloud@00dexample"
+    );
+    assert.ok(licence >= 0 && set > licence, calls);
+    assert.ok(calls.indexOf("composite/sobjects") > set);
+  });
+
+  test("loads nothing when the org has no platform integration user", () => {
+    const result = runLoad({ users: [] });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /platform integration user/);
+    assert.doesNotMatch(result.calls, /composite\/sobjects/);
+  });
+
+  test("stops when an assignment fails for another reason", () => {
+    const result = runLoad({ assignError: "The user license doesn't allow the permission" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /license doesn't allow/);
   });
 
   test("goes on when the access is already assigned", () => {

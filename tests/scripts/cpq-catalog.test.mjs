@@ -87,9 +87,16 @@ describe("data/cpq", () => {
     assert.equal(line.SBQQ__Value__c, "QTC-CAMPAIGN-ANALYTICS");
     assert.equal(referenced(quote, "SBQQ__TestedVariable__r"), variable);
     assert.equal(quote.SBQQ__Operator__c, "greater than");
-    const [action] = records("SBQQ__PriceAction__c");
-    assert.equal(action.SBQQ__Value__c, "0");
-    for (const part of [line, quote, action]) {
+    // Without the type "Custom", CPQ computes the special price again and the 0 is lost.
+    const actions = records("SBQQ__PriceAction__c");
+    assert.deepEqual(
+      actions.map((a) => [a.SBQQ__Order__c, a.SBQQ__Field__c, a.SBQQ__Value__c]),
+      [
+        [1, "SBQQ__SpecialPriceType__c", "Custom"],
+        [2, "SBQQ__SpecialPrice__c", "0"]
+      ]
+    );
+    for (const part of [line, quote, ...actions]) {
       assert.equal(referenced(part, "SBQQ__Rule__r"), rule);
     }
   });
@@ -139,6 +146,29 @@ describe("cpq-app", () => {
     assert.ok(
       JSON.parse(read("sfdx-project.json")).packageDirectories.some((d) => d.path === "cpq-app")
     );
+  });
+});
+
+describe("the access of the user that calculates quotes", () => {
+  const set = () =>
+    read("cpq-app/main/default/permissionsets/CPQ_Calculation_Rules_Read.permissionset-meta.xml");
+
+  test("reads the price rules and nothing more", () => {
+    const objects = [...set().matchAll(/<object>(\w+)<\/object>/g)].map((match) => match[1]);
+    assert.deepEqual(objects.sort(), [
+      "Product2",
+      "SBQQ__LookupQuery__c",
+      "SBQQ__PriceAction__c",
+      "SBQQ__PriceCondition__c",
+      "SBQQ__PriceRule__c",
+      "SBQQ__SummaryVariable__c"
+    ]);
+    assert.doesNotMatch(
+      set(),
+      /<(allowCreate|allowDelete|allowEdit|modifyAllRecords|editable)>true</
+    );
+    assert.doesNotMatch(set(), /<(userPermissions|classAccesses)>/);
+    assert.ok(read("docs/security.md").includes("CPQ_Calculation_Rules_Read"));
   });
 });
 

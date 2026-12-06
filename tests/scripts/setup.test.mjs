@@ -14,7 +14,9 @@ const FAKE_SF = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_SF_LOG"
 case "$1 $2" in
   "data query")
-    if [[ "$*" == *"FROM Pricebook2"* ]]; then
+    if [[ "$*" == *"CloudIntegrationUser"* ]]; then
+      echo '{"status":0,"result":{"records":[{"Username":"cloud@00dexample"}]}}'
+    elif [[ "$*" == *"FROM Pricebook2"* ]]; then
       echo '{"status":0,"result":{"records":[{"Id":"01s000000000001AAA"}]}}'
     elif [[ "$*" == *"QTC_Key__c"* ]]; then
       echo '{"status":0,"result":{"records":[]}}'
