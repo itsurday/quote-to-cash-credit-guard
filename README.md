@@ -1,5 +1,7 @@
 # Quote-to-Cash Credit Guard
 
+[![CI](https://github.com/itsurday/quote-to-cash-credit-guard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/itsurday/quote-to-cash-credit-guard/actions/workflows/ci.yml)
+
 > Personal portfolio project; not affiliated with any company; the domain is generic. All data is
 > synthetic.
 
