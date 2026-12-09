@@ -33,7 +33,7 @@ How the project maps to the job requirements.
 | Sales Cloud | [Quote gate](docs/adr/0014-quote-gate.md): cross-object formulas, [approval process](config/approval-process), validation rules, layouts; [tests as a sales rep](force-app/main/default/classes/tests/QuoteGateTest.cls) | Built |
 | Service Cloud | [Case lifecycle](docs/adr/0015-collections-cases.md): record type, entitlement process with two business-hours milestones, queue, assignment rule, Omni-Channel queue routing, console app | Built |
 | REST and event-driven integration | [REST contract](docs/api/ar-events.schema.json), idempotent Apex REST, platform event publish and subscriber, [replay CLI](tools/replay/) with JWT sign-in | Built |
-| Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; checks run locally, the scratch-org job has not run on GitHub |
+| Salesforce DX, Git, CI/CD | `scripts/`, [CI workflow](.github/workflows/ci.yml), coverage gate | Built; static checks run on GitHub on every push to `main`, the scratch-org job runs locally (Dev Hub secrets not set on GitHub) |
 | CPQ | [ADR 0003](docs/adr/0003-cpq-real-package-or-nothing.md), [ADR 0018](docs/adr/0018-cpq-catalogue-upsert-by-external-id.md), [ADR 0020](docs/adr/0020-cpq-golden-quote-check.md) | Built on the real package (outcome (a) of ADR 0003): headless price calculation through the Quote API, one bundle, one discount schedule and one price rule as data, Finance credit gate on a CPQ quote ([ADR 0021](docs/adr/0021-cpq-quote-credit-gate.md)), golden-quote check 5/5 PASS ([ADR 0020](docs/adr/0020-cpq-golden-quote-check.md)). Limit: the quote line editor (browser UI) was not tried; prices are calculated through the API |
 | AI-assisted development with judgment | [AI log](docs/ai-log.md), [PR template](.github/pull_request_template.md), [CLAUDE.md](CLAUDE.md) | Built |
 | Explaining trade-offs to non-technical leaders | [One-pager](docs/one-pager.md), [demo script](docs/demo.md) | Built |
@@ -45,8 +45,8 @@ How the project maps to the job requirements.
 
 The week-1 MVP and the week-2 items (CPQ org, credit panel, outbox, Knowledge articles) are built
 and checked locally with `bash scripts/verify-local.sh`. CPQ status: outcome (a) of ADR 0003, the real
-package prices quotes headlessly. Not done: a green scratch-org run on GitHub (CI is manual while the
-repository is private, ADR 0009).
+package prices quotes headlessly. Not done: a scratch-org run on GitHub, which needs the Dev Hub secrets
+([ADR 0009](docs/adr/0009-local-verification-until-public.md)).
 
 ## How to run
 
@@ -212,8 +212,9 @@ Code Analyzer needs the `code-analyzer` CLI plugin, Java 11 or later and Python 
 
 ## CI
 
-The workflow runs **only when started by hand** while the repository is private, because there is no
-GitHub Actions quota. Until then `scripts/verify-local.sh` is the gate
+The repository is public since 2026-12-09. Every push to `main` runs the static checks on GitHub. The
+scratch-org job runs only when started by hand, and needs the Dev Hub secrets, which are not set; until
+then `scripts/verify-local.sh` runs it locally
 ([ADR 0009](docs/adr/0009-local-verification-until-public.md)).
 
 The workflow runs lint, Prettier, Node tests and Salesforce Code Analyzer (fails on severity 1 or 2),

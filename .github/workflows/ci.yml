@@ -1,8 +1,10 @@
 name: CI
 
 on:
-  # Manual only while the repository is private: there is no GitHub Actions quota (ADR 0009).
-  # Until then the same checks run locally with scripts/verify-local.sh.
+  # Public since 2026-12-09 (ADR 0009 amendment). A push to main runs the static checks; the
+  # scratch-org job runs only by hand or on pull requests, once the Dev Hub secrets are set.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

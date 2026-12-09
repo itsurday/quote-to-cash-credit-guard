@@ -30,3 +30,9 @@ a Dev Hub app and three repository secrets, which will not be added for now.
   reuses an org instead of creating a fresh one.
 - The check commands are written twice, in the workflow and in the script. A change to one must be
   made in the other.
+
+## Amendment, 2026-12-09
+
+The repository is public. `ci.yml` also triggers on a push to `main`, which runs the static checks;
+the scratch-org job is skipped on a push. The pull request trigger stays off until the Dev Hub secrets
+are set, so a pull request does not show a scratch-org run that cannot pass.
